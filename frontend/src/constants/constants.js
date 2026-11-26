@@ -8,6 +8,13 @@ export const ROLES = {
 
 export const ALL_ROLES = Object.values(ROLES);
 
+export const USER_ROLE_LABELS = {
+    Customer: "Ügyfél",
+    Courier: "Futár",
+    WarehouseOperator: "Raktáros",
+    Admin: "Adminisztrátor",
+};
+
 export const PACKAGE_STATUS_LABELS = {
     PreBooked: "Előjegyezve",
     AssignedForPickup: "Felvételre kiosztva",

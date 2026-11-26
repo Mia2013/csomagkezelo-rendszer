@@ -21,4 +21,8 @@ public class PackageListItemDTO
     public string? RecipientPhoneNumber { get; set; }
     public string? RecipientEmail { get; set; }
     public bool IsSender { get; set; }
+    public int? SenderId { get; set; }
+    public int? RecipientId { get; set; }
+    public int? CourierId { get; set; }
+    public string? CourierName { get; set; }
 }

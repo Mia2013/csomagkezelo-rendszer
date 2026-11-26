@@ -6,6 +6,7 @@ export const controllers = {
   USER: "User",
   WAREHOUSE: "WareHouse",
   COURIER: "CourierTask",
+  ADMIN: "Admin",
 };
 
 export const endpoints = {
@@ -31,7 +32,12 @@ export const endpoints = {
   fail: `${controllers.COURIER}/fail`,
   user: `${controllers.USER}`,
   updatePackage: `${controllers.PACKAGE}/update`,
-  
+  adminUsers: `${controllers.ADMIN}/users`,
+  adminCars: `${controllers.ADMIN}/cars`,
+  adminPackages: `${controllers.ADMIN}/packages`,
+  adminReassign: `${controllers.ADMIN}/packages/reassign`,
+  adminShippingFees: `${controllers.ADMIN}/shippingfees`,
+
 };
 
 export const instance = axios.create({
