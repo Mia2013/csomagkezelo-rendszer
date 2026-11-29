@@ -4,6 +4,7 @@ const DashboardCard = ({ icon, title, count, selected, onClick }) => (
   <Paper
     elevation={selected ? 6 : 1}
     sx={{
+      height: "100%",
       borderRadius: 3,
       border: "2px solid",
       borderColor: selected ? "primary.dark" : "transparent",
@@ -12,7 +13,7 @@ const DashboardCard = ({ icon, title, count, selected, onClick }) => (
       transition: "background-color 200ms, border-color 200ms",
     }}
   >
-    <CardActionArea onClick={onClick} sx={{ p: 2 }}>
+    <CardActionArea onClick={onClick} sx={{ p: 1, height: "100%" }}>
       <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
         <Avatar sx={{ bgcolor: selected ? "common.white" : "#e3f2fd", color: "primary.dark" }}>
           {icon}

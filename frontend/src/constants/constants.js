@@ -51,6 +51,12 @@ export const TASK_TYPES = {
   Delivery: { label: "Kiszállítás", color: "secondary" },
 };
 
+export const COURIER_TASK_STATUS = {
+  Assigned: { label: "Kiosztva", color: "info" },
+  InProgress: { label: "Folyamatban", color: "warning" },
+  Failed: { label: "Sikertelen, visszaszállítás", color: "error" },
+};
+
 export const TASK_RESULTS = {
   PickupCompleted: { label: "Beszállítva", color: "success" },
   DeliveryCompleted: { label: "Kézbesítve", color: "success" },

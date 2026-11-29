@@ -500,6 +500,39 @@ namespace Csomagkuldo.Controllers
 
             return Ok(tasks);
         }
+        // FUTÁROK AKTÍV FELADATAINAK LEKÉRÉSE
+        [HttpGet("couriertasks/active")]
+        public async Task<ActionResult<AdminCourierTaskDTO[]>> GetActiveCourierTasks()
+        {
+            var tasks = await _context.CourierTasks
+                .Where(ct =>
+                    ct.Status == CourierTaskStatus.Assigned ||
+                    ct.Status == CourierTaskStatus.InProgress ||
+                    (ct.Status == CourierTaskStatus.Failed && ct.Package.CurrentStatus == PackageStatus.InTransitToWarehouse))
+                .OrderBy(ct => ct.Package.PickupDate)
+                .ThenBy(ct => ct.Package.PickupSlot)
+                .Select(ct => new AdminCourierTaskDTO
+                {
+                    Id = ct.Id,
+                    PackageId = ct.PackageId,
+                    TaskType = ct.TaskType,
+                    Status = ct.Status,
+                    AssignmentTime = ct.AssignmentTime,
+                    TrackingNumber = ct.Package.TrackingNumber,
+                    SenderName = ct.Package.SenderName,
+                    SenderAddress = ct.Package.SenderAddress,
+                    RecipientName = ct.Package.RecipientName,
+                    RecipientAddress = ct.Package.RecipientAddress,
+                    Size = ct.Package.Size,
+                    PickupDate = ct.Package.PickupDate,
+                    PickupSlot = ct.Package.PickupSlot,
+                    CourierId = ct.CourierId,
+                    CourierName = ct.Courier.LastName + " " + ct.Courier.FirstName
+                })
+                .ToArrayAsync();
+
+            return Ok(tasks);
+        }
 
     }
 }

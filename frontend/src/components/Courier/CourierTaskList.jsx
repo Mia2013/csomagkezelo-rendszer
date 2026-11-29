@@ -3,7 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   IconButton,
   Paper,
   Tab,
@@ -25,9 +24,10 @@ import LocalShipping from "@mui/icons-material/LocalShipping";
 
 import { endpoints, getData, putData } from "../../api/apiCalls";
 import { useAuth } from "../../provider/AuthContext";
-import { TASK_TYPES, WEEKDAYS } from "../../constants/constants";
+import { WEEKDAYS } from "../../constants/constants";
 import dayjs from "../../utils/dayjs";
 import CourierWeekDays from "./CourierWeekDays";
+import TaskTypeLabel from "../TaskTypeLabel";
 
 const today = dayjs().format("YYYY-MM-DD");
 
@@ -153,12 +153,7 @@ const CourierTaskList = ({ onLoaded, reloadKey }) => {
               {dayTasks.map((task) => (
                 <TableRow key={task.id}>
                   <TableCell>
-                    <Chip
-                      size="small"
-                      variant="outlined"
-                      label={TASK_TYPES[task.taskType].label}
-                      color={TASK_TYPES[task.taskType].color}
-                    />
+                    <TaskTypeLabel type={task.taskType} />
                   </TableCell>
                   <TableCell>{task.trackingNumber}</TableCell>
                   <TableCell>{task.taskType === "Pickup" ? task.senderAddress : task.recipientAddress}</TableCell>

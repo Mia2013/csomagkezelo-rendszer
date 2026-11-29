@@ -56,7 +56,7 @@ export const allPages = [
     path: "/futar",
     component: CourierPage,
     showInNavbar: true,
-    roles: [ROLES.COURIER, ROLES.ADMIN],
+    roles: [ROLES.COURIER],
   },
   {
     id: "admin",

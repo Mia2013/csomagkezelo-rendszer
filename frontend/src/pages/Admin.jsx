@@ -5,10 +5,12 @@ import People from "@mui/icons-material/People";
 import Inventory2 from "@mui/icons-material/Inventory2";
 import DirectionsCar from "@mui/icons-material/DirectionsCar";
 import Payments from "@mui/icons-material/Payments";
+import LocalShipping from "@mui/icons-material/LocalShipping";
 
 import Dashboard from "../components/Dashboard";
 import AdminUserList from "../components/Admin/AdminUserList";
 import AdminPackageList from "../components/Admin/AdminPackageList";
+import AdminCourierTaskList from "../components/Admin/AdminCourierTaskList";
 import AdminCarList from "../components/Admin/AdminCarList";
 import AdminShippingFeeList from "../components/Admin/AdminShippingFeeList";
 
@@ -38,6 +40,13 @@ const AdminPage = () => {
       icon: <Inventory2 />,
       count: counts.packages ?? 0,
       render: () => <AdminPackageList onLoaded={setCount("packages")} reloadKey={reloadKey} />,
+    },
+    {
+      id: "courierTasks",
+      title: "Futárfeladatok",
+      icon: <LocalShipping />,
+      count: counts.courierTasks ?? 0,
+      render: () => <AdminCourierTaskList onLoaded={setCount("courierTasks")} reloadKey={reloadKey} />,
     },
     {
       id: "cars",

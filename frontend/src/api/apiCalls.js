@@ -37,6 +37,8 @@ export const endpoints = {
   adminPackages: `${controllers.ADMIN}/packages`,
   adminReassign: `${controllers.ADMIN}/packages/reassign`,
   adminShippingFees: `${controllers.ADMIN}/shippingfees`,
+  adminCourierTasks: `${controllers.ADMIN}/couriertasks`,
+  adminActiveCourierTasks: `${controllers.ADMIN}/couriertasks/active`,
 
 };
 
