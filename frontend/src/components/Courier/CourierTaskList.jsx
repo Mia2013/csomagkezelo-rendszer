@@ -3,7 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   IconButton,
   Paper,
   Tab,
@@ -25,9 +24,10 @@ import LocalShipping from "@mui/icons-material/LocalShipping";
 
 import { endpoints, getData, putData } from "../../api/apiCalls";
 import { useAuth } from "../../provider/AuthContext";
-import { TASK_TYPES, WEEKDAYS } from "../../constants/constants";
+import { WEEKDAYS } from "../../constants/constants";
 import dayjs from "../../utils/dayjs";
 import CourierWeekDays from "./CourierWeekDays";
+import TaskTypeLabel from "../TaskTypeLabel";
 
 const today = dayjs().format("YYYY-MM-DD");
 
@@ -93,9 +93,9 @@ const CourierTaskList = ({ onLoaded, reloadKey }) => {
     loadTasks();
   };
 
-  const failDelivery = async (task) => {
+  const fail= async (task) => {
     try {
-      await putData(`${endpoints.failDelivery}/${task.id}`);
+      await putData(`${endpoints.fail}/${task.id}`);
       setAlert({ message: "Sikertelen kézbesítés rögzítve.", severity: "success" });
       loadTasks();
     } catch (error) {
@@ -153,29 +153,35 @@ const CourierTaskList = ({ onLoaded, reloadKey }) => {
               {dayTasks.map((task) => (
                 <TableRow key={task.id}>
                   <TableCell>
-                    <Chip
-                      size="small"
-                      variant="outlined"
-                      label={TASK_TYPES[task.taskType].label}
-                      color={TASK_TYPES[task.taskType].color}
-                    />
+                    <TaskTypeLabel type={task.taskType} />
                   </TableCell>
                   <TableCell>{task.trackingNumber}</TableCell>
                   <TableCell>{task.taskType === "Pickup" ? task.senderAddress : task.recipientAddress}</TableCell>
                   <TableCell>{task.size}</TableCell>
                   <TableCell>{task.pickupSlot}</TableCell>
                   <TableCell>
-                    <Box sx={{ display: "flex", gap: 1 }}>
+                    <Box sx={{ display: "flex", gap: 1, flexWrap: 'wrap', flexDirection: { xs: 'column', md: "row" } }}>
                       {task.taskType === "Pickup" && (
-                        <Button
-                          variant="contained"
-                          size="small"
-                          color="info"
-                          startIcon={<Check />}
-                          onClick={() => updateTask(endpoints.pickuppackage, task, "A csomagot felvetted.")}
-                        >
-                          Felvéve
-                        </Button>
+                        <>
+                          <Button
+                            variant="contained"
+                            size="small"
+                            color="info"
+                            startIcon={<Check />}
+                            onClick={() => updateTask(endpoints.pickuppackage, task, "A csomagot felvetted.")}
+                          >
+                            Felvéve
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            color="error"
+                            startIcon={<Close />}
+                            onClick={() => fail(task)}
+                          >
+                            Sikertelen
+                          </Button> 
+                          </>
                       )}
                       {task.taskType === "Delivery" && task.status === "Assigned" && (
                         <Button
@@ -206,7 +212,7 @@ const CourierTaskList = ({ onLoaded, reloadKey }) => {
                             size="small"
                             color="error"
                             startIcon={<Close />}
-                            onClick={() => failDelivery(task)}
+                            onClick={() => fail(task)}
                           >
                             Sikertelen
                           </Button>

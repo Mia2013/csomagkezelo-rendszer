@@ -6,6 +6,7 @@ import CreatePackage from "./CreatePackage.jsx";
 import MyPackages from "./MyPackages.jsx";
 import WarehousePage from "./Warehouse.jsx";
 import CourierPage from "./Courier.jsx";
+import AdminPage from "./Admin.jsx";
 
 export const allPages = [
   {
@@ -55,6 +56,14 @@ export const allPages = [
     path: "/futar",
     component: CourierPage,
     showInNavbar: true,
-    roles: [ROLES.COURIER, ROLES.ADMIN],
+    roles: [ROLES.COURIER],
+  },
+  {
+    id: "admin",
+    name: "Admin",
+    path: "/admin",
+    component: AdminPage,
+    showInNavbar: true,
+    roles: [ROLES.ADMIN],
   },
 ];

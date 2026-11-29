@@ -108,7 +108,7 @@ namespace Csomagkuldo.Controllers
             }
             var users = await query.Select(u => new UserProfileDTO
                 {
-                    
+                 Id = u.Id,
                  FirstName = u.FirstName,
                  LastName = u.LastName,
                  Email = u.Email,
@@ -129,8 +129,8 @@ namespace Csomagkuldo.Controllers
             {
                 return BadRequest("A felhasználó nem található");
             }
-            var userProfile=new UserProfileDTO { 
-
+            var userProfile=new UserProfileDTO {
+                    Id = user.Id,
                     FirstName = user.FirstName,
                     LastName = user.LastName,
                     Email = user.Email,
@@ -284,11 +284,13 @@ namespace Csomagkuldo.Controllers
         public async Task<IActionResult> GetAllPackages()
         {
             var packages = await _context.Packages
+                .OrderByDescending(p => p.CreatedAt)
                 .Select(p => new PackageListItemDTO
                 {
                     Id = p.Id,
                     TrackingNumber = p.TrackingNumber,
                     SenderPhoneNumber = p.SenderPhoneNumber,
+                    RecipientId = p.RecipientId,
                     RecipientPhoneNumber = p.RecipientPhoneNumber,
                     RecipientEmail = p.RecipientEmail,
                     PickupSlot = p.PickupSlot,
@@ -301,7 +303,14 @@ namespace Csomagkuldo.Controllers
                     RecipientAddress = p.RecipientAddress,
                     CurrentStatus = p.CurrentStatus,
                     PickupDate = p.PickupDate,
-                    CreatedAt = p.CreatedAt
+                    CreatedAt = p.CreatedAt,
+                    SenderId = p.SenderId,
+                    CourierId = p.CourierId,
+                    CourierName = p.CourierTasks
+                        .Where(ct => ct.Status == CourierTaskStatus.Assigned || ct.Status == CourierTaskStatus.InProgress)
+                        .OrderByDescending(ct => ct.AssignmentTime)
+                        .Select(ct => ct.Courier.LastName + " " + ct.Courier.FirstName)
+                        .FirstOrDefault()
                 })
                 .ToListAsync();
 
@@ -330,7 +339,10 @@ namespace Csomagkuldo.Controllers
                     RecipientAddress = p.RecipientAddress,
                     CurrentStatus = p.CurrentStatus,
                     PickupDate = p.PickupDate,
-                    CreatedAt = p.CreatedAt
+                    CreatedAt = p.CreatedAt,
+                    SenderId = p.SenderId,
+                    RecipientId = p.RecipientId,
+                    CourierId = p.CourierId
                 })
                 .FirstOrDefaultAsync();
 
@@ -485,6 +497,39 @@ namespace Csomagkuldo.Controllers
                 ct.AssignmentTime
             })
               .ToListAsync();
+
+            return Ok(tasks);
+        }
+        // FUTÁROK AKTÍV FELADATAINAK LEKÉRÉSE
+        [HttpGet("couriertasks/active")]
+        public async Task<ActionResult<AdminCourierTaskDTO[]>> GetActiveCourierTasks()
+        {
+            var tasks = await _context.CourierTasks
+                .Where(ct =>
+                    ct.Status == CourierTaskStatus.Assigned ||
+                    ct.Status == CourierTaskStatus.InProgress ||
+                    (ct.Status == CourierTaskStatus.Failed && ct.Package.CurrentStatus == PackageStatus.InTransitToWarehouse))
+                .OrderBy(ct => ct.Package.PickupDate)
+                .ThenBy(ct => ct.Package.PickupSlot)
+                .Select(ct => new AdminCourierTaskDTO
+                {
+                    Id = ct.Id,
+                    PackageId = ct.PackageId,
+                    TaskType = ct.TaskType,
+                    Status = ct.Status,
+                    AssignmentTime = ct.AssignmentTime,
+                    TrackingNumber = ct.Package.TrackingNumber,
+                    SenderName = ct.Package.SenderName,
+                    SenderAddress = ct.Package.SenderAddress,
+                    RecipientName = ct.Package.RecipientName,
+                    RecipientAddress = ct.Package.RecipientAddress,
+                    Size = ct.Package.Size,
+                    PickupDate = ct.Package.PickupDate,
+                    PickupSlot = ct.Package.PickupSlot,
+                    CourierId = ct.CourierId,
+                    CourierName = ct.Courier.LastName + " " + ct.Courier.FirstName
+                })
+                .ToArrayAsync();
 
             return Ok(tasks);
         }

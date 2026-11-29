@@ -20,7 +20,8 @@ import ChevronRight from "@mui/icons-material/ChevronRight";
 
 import { endpoints, getData } from "../../api/apiCalls";
 import { useAuth } from "../../provider/AuthContext";
-import { MONTHS, TASK_RESULTS, TASK_TYPES, WEEKDAYS } from "../../constants/constants";
+import { MONTHS, TASK_RESULTS, WEEKDAYS } from "../../constants/constants";
+import TaskTypeLabel from "../TaskTypeLabel";
 import dayjs from "../../utils/dayjs";
 
 const getPeriodStart = (date, period) => {
@@ -90,7 +91,6 @@ const CourierHistory = ({ onLoaded, reloadKey }) => {
   const workDays = periodTasks.map((task) => dayjs(task.assignmentTime).format("YYYY-MM-DD"));
   const failedCount = periodTasks.filter((task) => task.taskStatus === "Failed").length;
 
-  const getTaskType = (task) => TASK_TYPES[task.taskType] ?? { label: "–", color: "default" };
   const getResult = (task) => TASK_RESULTS[task.taskType + task.taskStatus] ?? { label: "Ismeretlen", color: "default" };
 
   return (
@@ -140,12 +140,7 @@ const CourierHistory = ({ onLoaded, reloadKey }) => {
               {periodTasks.map((task) => (
                 <TableRow key={task.taskId}>
                   <TableCell>
-                    <Chip
-                      size="small"
-                      variant="outlined"
-                      label={getTaskType(task).label}
-                      color={getTaskType(task).color}
-                    />
+                    <TaskTypeLabel type={task.taskType} />
                   </TableCell>
                   <TableCell>
                     <Chip size="small" label={getResult(task).label} color={getResult(task).color} />
