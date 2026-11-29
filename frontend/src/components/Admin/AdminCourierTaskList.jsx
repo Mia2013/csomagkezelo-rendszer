@@ -3,6 +3,9 @@ import {
   Alert,
   Box,
   Chip,
+  Dialog,
+  DialogContent,
+  IconButton,
   InputAdornment,
   MenuItem,
   Paper,
@@ -16,21 +19,25 @@ import {
   Tab,
   Tabs,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import Search from "@mui/icons-material/Search";
+import SwapHoriz from "@mui/icons-material/SwapHoriz";
 
 import { endpoints, getData } from "../../api/apiCalls";
 import { COURIER_TASK_STATUS } from "../../constants/constants";
 import { useAuth } from "../../provider/AuthContext";
 import dayjs from "../../utils/dayjs";
 import TaskTypeLabel from "../TaskTypeLabel";
+import AdminReassignForm from "./AdminReassignForm";
 
 const AdminCourierTaskList = ({ onLoaded, reloadKey }) => {
   const { setAlert } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [couriers, setCouriers] = useState([]);
   const [courierId, setCourierId] = useState("");
+  const [reassignedTask, setReassignedTask] = useState(null);
   const [tab, setTab] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -140,6 +147,7 @@ const AdminCourierTaskList = ({ onLoaded, reloadKey }) => {
                   <TableCell>Név</TableCell>
                   <TableCell>Cím</TableCell>
                   <TableCell>Időpont</TableCell>
+                  <TableCell>Művelet</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -168,6 +176,15 @@ const AdminCourierTaskList = ({ onLoaded, reloadKey }) => {
                           {item.pickupSlot ?? "–"}
                         </Typography>
                       </TableCell>
+                      <TableCell>
+                        {item.status !== "Failed" && (
+                          <Tooltip title="Átrendelés másik futárhoz">
+                            <IconButton onClick={() => setReassignedTask(item)} aria-label="Feladat átrendelése">
+                              <SwapHoriz color="secondary" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                      </TableCell>
                     </TableRow>
                   );
                 })}
@@ -189,6 +206,20 @@ const AdminCourierTaskList = ({ onLoaded, reloadKey }) => {
           />
         </>
       )}
+      <Dialog open={!!reassignedTask} onClose={() => setReassignedTask(null)} maxWidth="sm" fullWidth>
+        <DialogContent>
+          {reassignedTask && (
+            <AdminReassignForm
+              item={{ id: reassignedTask.packageId, trackingNumber: reassignedTask.trackingNumber }}
+              onSaved={() => {
+                setReassignedTask(null);
+                loadTasks();
+              }}
+              onCancel={() => setReassignedTask(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </Paper>
   );
 };
