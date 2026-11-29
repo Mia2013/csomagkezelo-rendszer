@@ -553,6 +553,26 @@ namespace Csomagkuldo.Controllers
 
             return Ok(hourlyStats);
         }
+        [HttpGet("carsstat")]
+        public async Task<ActionResult> FleetStat()
+        {
+                        var allCars = await _context.CourierCars.ToListAsync();
 
+
+            var activecourier = await _context.CourierTasks.Where(ct => ct.Status == CourierTaskStatus.Assigned || ct.Status == CourierTaskStatus.InProgress)
+                .Select(ct => ct.CourierId).Distinct().ToListAsync();
+
+
+            var activecars = allCars.Where(c =>c.CourierId!=null&&activecourier.Contains(c.CourierId.Value)).ToList();
+            var inactivecars = allCars.Where(c => !activecars.Contains(c)).ToList();
+
+            return Ok(new
+            {
+                ActiveCount = activecars.Count,
+                InactiveCount = inactivecars.Count,
+                ActiveCars = activecars,
+                InactiveCars = inactivecars
+            });
+        }
     }
 }
