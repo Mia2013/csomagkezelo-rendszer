@@ -533,6 +533,26 @@ namespace Csomagkuldo.Controllers
 
             return Ok(tasks);
         }
+        [HttpGet("waehousehourlystat")]
+        public async Task<ActionResult> WareHouseHourlyStat([FromQuery] DateTime? date)
+        {
+            var targetDate = (date ?? DateTime.Today).Date;
+
+            var logs = await _context.WarehouseLogs.Where(w => w.Date.Date == targetDate).OrderBy(w => w.Date).ToListAsync();
+
+            var hourlyStats = logs.GroupBy(w => w.Date.Hour).Select(g => new
+                {
+                    Hour = $"{g.Key:D2}:00", 
+                    PackageCount = g.Last().PackageCount,
+                    Capacity = g.Last().Capacity,
+                    Percentage = g.Last().Capacity > 0
+                        ? Math.Round((double)g.Last().PackageCount / g.Last().Capacity * 100, 1)
+                        : 0
+                })
+                .ToList();
+
+            return Ok(hourlyStats);
+        }
 
     }
 }
