@@ -3,9 +3,9 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   Dialog,
   DialogContent,
+  InputAdornment,
   Paper,
   Table,
   TableBody,
@@ -16,26 +16,45 @@ import {
   TableRow,
   Tab,
   Tabs,
+  TextField,
   Typography,
 } from "@mui/material";
 import Add from "@mui/icons-material/Add";
 import Edit from "@mui/icons-material/Edit";
 import Delete from "@mui/icons-material/Delete";
+import DirectionsCar from "@mui/icons-material/DirectionsCar";
+import Person from "@mui/icons-material/Person";
+import Home from "@mui/icons-material/Home";
+import ManageAccounts from "@mui/icons-material/ManageAccounts";
+import Search from "@mui/icons-material/Search";
 
 import { deleteData, endpoints, getData } from "../../api/apiCalls";
 import { USER_ROLE_LABELS } from "../../constants/constants";
 import { useAuth } from "../../provider/AuthContext";
 import AdminUserForm from "./AdminUserForm";
 
+const ROLE_ICONS = {
+  Customer: <Person color="success" fontSize="small" />,
+  Courier: <DirectionsCar color="primary" fontSize="small" />,
+  WarehouseOperator: <Home color="warning" fontSize="small" />,
+  Admin: <ManageAccounts color="error" fontSize="small" />,
+};
+
 const AdminUserList = ({ onLoaded, reloadKey }) => {
   const { setAlert } = useAuth();
   const [users, setUsers] = useState([]);
   const [editedUser, setEditedUser] = useState(null);
   const [tab, setTab] = useState("");
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  const shownUsers = tab ? users.filter((u) => u.role === tab) : users;
+  const text = search.trim().toLowerCase();
+  const shownUsers = users
+    .filter((u) => !tab || u.role === tab)
+    .filter((u) =>
+      `${u.lastName} ${u.firstName} ${u.email} ${u.phoneNumber ?? ""}`.toLowerCase().includes(text)
+    );
 
   const loadUsers = () =>
     getData(endpoints.adminUsers)
@@ -70,6 +89,26 @@ const AdminUserList = ({ onLoaded, reloadKey }) => {
           Új felhasználó
         </Button>
       </Box>
+      <TextField
+        placeholder="Keresés név, e-mail vagy telefonszám alapján"
+        size="small"
+        fullWidth
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setPage(0);
+        }}
+        sx={{ mb: 2 }}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <Search />
+              </InputAdornment>
+            ),
+          },
+        }}
+      />
       <Tabs
         value={tab}
         onChange={(e, value) => {
@@ -81,11 +120,18 @@ const AdminUserList = ({ onLoaded, reloadKey }) => {
       >
         <Tab label={`Összes (${users.length})`} value="" />
         {Object.entries(USER_ROLE_LABELS).map(([value, label]) => (
-          <Tab key={value} label={`${label} (${users.filter((u) => u.role === value).length})`} value={value} />
+          <Tab
+            key={value}
+            icon={ROLE_ICONS[value]}
+            iconPosition="start"
+            sx={{ minHeight: 48 }}
+            label={`${label} (${users.filter((u) => u.role === value).length})`}
+            value={value}
+          />
         ))}
       </Tabs>
       {shownUsers.length === 0 ? (
-        <Alert severity="info">Nincs ilyen szerepkörű felhasználó.</Alert>
+        <Alert severity="info">Nincs a szűrésnek megfelelő felhasználó.</Alert>
       ) : (
         <>
           <TableContainer>
@@ -108,7 +154,10 @@ const AdminUserList = ({ onLoaded, reloadKey }) => {
                     <TableCell>{item.phoneNumber ?? "–"}</TableCell>
                     <TableCell>{item.address}</TableCell>
                     <TableCell>
-                      <Chip size="small" variant="outlined" label={USER_ROLE_LABELS[item.role]} />
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                        {ROLE_ICONS[item.role]}
+                        {USER_ROLE_LABELS[item.role]}
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Box sx={{ display: "flex", gap: 1 }}>

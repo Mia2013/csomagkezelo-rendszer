@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogContent,
   IconButton,
+  InputAdornment,
   Paper,
   Table,
   TableBody,
@@ -16,12 +17,14 @@ import {
   TableRow,
   Tab,
   Tabs,
+  TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
 import Edit from "@mui/icons-material/Edit";
 import Delete from "@mui/icons-material/Delete";
 import LocalShipping from "@mui/icons-material/LocalShipping";
+import Search from "@mui/icons-material/Search";
 
 import { deleteData, endpoints, getData } from "../../api/apiCalls";
 import { PACKAGE_STATUS_COLORS, PACKAGE_STATUS_LABELS } from "../../constants/constants";
@@ -35,10 +38,29 @@ const AdminPackageList = ({ onLoaded, reloadKey }) => {
   const [editedPackage, setEditedPackage] = useState(null);
   const [reassignedPackage, setReassignedPackage] = useState(null);
   const [tab, setTab] = useState("");
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  const shownPackages = tab ? packages.filter((p) => p.currentStatus === tab) : packages;
+  const text = search.trim().toLowerCase();
+  const shownPackages = packages
+    .filter((p) => !tab || p.currentStatus === tab)
+    .filter((p) =>
+      [
+        p.trackingNumber,
+        p.senderName,
+        p.senderAddress,
+        p.senderPhoneNumber,
+        p.recipientName,
+        p.recipientAddress,
+        p.recipientPhoneNumber,
+        p.recipientEmail,
+        p.courierName,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(text)
+    );
 
   const loadPackages = () =>
     getData(endpoints.adminPackages)
@@ -68,6 +90,26 @@ const AdminPackageList = ({ onLoaded, reloadKey }) => {
       <Typography variant="h5" sx={{ mb: 4 }}>
         Csomagok
       </Typography>
+      <TextField
+        placeholder="Keresés követési szám, név, cím, telefon vagy futár alapján"
+        size="small"
+        fullWidth
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setPage(0);
+        }}
+        sx={{ mb: 2 }}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <Search />
+              </InputAdornment>
+            ),
+          },
+        }}
+      />
       <Tabs
         value={tab}
         onChange={(e, value) => {
@@ -83,7 +125,7 @@ const AdminPackageList = ({ onLoaded, reloadKey }) => {
         ))}
       </Tabs>
       {shownPackages.length === 0 ? (
-        <Alert severity="info">Nincs ilyen státuszú csomag.</Alert>
+        <Alert severity="info">Nincs a szűrésnek megfelelő csomag.</Alert>
       ) : (
         <>
           <TableContainer>
