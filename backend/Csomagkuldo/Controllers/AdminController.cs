@@ -177,7 +177,7 @@ namespace Csomagkuldo.Controllers
             var user = await _context.Users.FindAsync(id);
             if (user == null) return NotFound();
 
-            _context.Users.Remove(user);
+            user.IsActive = false;
             await _context.SaveChangesAsync();
 
             return Ok();
@@ -533,6 +533,102 @@ namespace Csomagkuldo.Controllers
 
             return Ok(tasks);
         }
+        //RAKTÁR STATISZTIKA
+        [HttpGet("waehousehourlystat")]
+        public async Task<ActionResult> WareHouseHourlyStat([FromQuery] DateTime? date)
+        {
+            var targetDate = (date ?? DateTime.Today).Date;
+
+            var logs = await _context.WarehouseLogs.Where(w => w.Date.Date == targetDate).OrderBy(w => w.Date).ToListAsync();
+
+            var hourlyStats = logs.GroupBy(w => w.Date.Hour).Select(g => new
+                {
+                    Hour = $"{g.Key:D2}:00", 
+                    PackageCount = g.Last().PackageCount,
+                    Capacity = g.Last().Capacity,
+                    Percentage = g.Last().Capacity > 0
+                        ? Math.Round((double)g.Last().PackageCount / g.Last().Capacity * 100, 1)
+                        : 0
+                })
+                .ToList();
+
+            return Ok(hourlyStats);
+        }
+        //FLOTTA STATISZTIKA
+        [HttpGet("carsstat")]
+        public async Task<ActionResult> FleetStat()
+        {
+                        var allCars = await _context.CourierCars.ToListAsync();
+
+
+            var activecourier = await _context.CourierTasks.Where(ct => ct.Status == CourierTaskStatus.Assigned || ct.Status == CourierTaskStatus.InProgress)
+                .Select(ct => ct.CourierId).Distinct().ToListAsync();
+
+
+            var activecars = allCars.Where(c =>c.CourierId!=null&&activecourier.Contains(c.CourierId.Value)).ToList();
+            var inactivecars = allCars.Where(c => !activecars.Contains(c)).ToList();
+
+            return Ok(new
+            {
+                ActiveCount = activecars.Count,
+                InactiveCount = inactivecars.Count,
+                ActiveCars = activecars,
+                InactiveCars = inactivecars
+            });
+        }
+        //FUTÁR STATISZTIKÁK
+        [HttpGet("courierstats")]
+        public async Task<IActionResult> GetCouriersStatistics([FromQuery] string intervall)
+        {
+            DateTime now = DateTime.UtcNow;
+            DateTime startDate = intervall?.ToLower() switch
+            {
+                "daily" => now.Date,
+                "weekly" => now.Date.AddDays(-7),
+                "monthly" => now.Date.AddMonths(-1),
+                _ => DateTime.MinValue
+            };
+
+            var stats = await _context.CourierTasks.Where(ct => ct.AssignmentTime >= startDate).GroupBy(ct => new { ct.CourierId })
+                .Select(g => new
+                {
+                    CourierId = g.Key.CourierId,
+                    TotalTasks = g.Count(),
+                    CompletedDeliveries = g.Count(ct => ct.Status == CourierTaskStatus.Completed && ct.TaskType == CourierTaskType.Delivery),
+                    CompletedPickups = g.Count(ct => ct.Status == CourierTaskStatus.Completed && ct.TaskType == CourierTaskType.Pickup),
+                    FailedTasks = g.Count(ct => ct.Status == CourierTaskStatus.Failed),
+                })
+                .OrderByDescending(s => s.CompletedDeliveries).ToListAsync();
+
+            return Ok(stats);
+        }
+
+        //ÁTLAG KISZÁLLÍTÁSI IDŐ
+        [HttpGet("avgdeliverytime")]
+        public async Task<IActionResult> GetAverageDeliveryTime([FromQuery] string intervall)
+        {
+            DateTime startDate = intervall?.ToLower() switch
+            {
+                "daily" => DateTime.UtcNow.Date,
+                "weekly" => DateTime.UtcNow.Date.AddDays(-7),
+                "monthly" => DateTime.UtcNow.Date.AddMonths(-1),
+                _ => DateTime.MinValue
+            };
+
+            
+            var deliverytimes = await _context.PackageStatuses.GroupBy(ps => ps.PackageId).Where(g => g.Any(ps => ps.Status == PackageStatus.Delivered && ps.ChangedAt >= startDate))
+                .Select(g => new
+                {
+                    Start = g.Min(ps => ps.ChangedAt),
+                    End = g.Max(ps => ps.ChangedAt)   
+                })
+                .ToListAsync();
+
+            double avgHours = deliverytimes.Count!=0 ? Math.Round(deliverytimes.Average(x => (x.End - x.Start).TotalHours), 1): 0;
+
+            return Ok(new { AverageHours = avgHours });
+        }
+
 
     }
 }

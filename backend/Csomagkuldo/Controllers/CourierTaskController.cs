@@ -167,7 +167,18 @@ namespace Csomagkuldo.Controllers
                 Status = PackageStatus.OutForDelivery,
                 ChangedAt = DateTime.UtcNow
             });
+            var lastlog = await _context.WarehouseLogs.OrderByDescending(w => w.Id).FirstOrDefaultAsync();
+            int currentCount = lastlog?.PackageCount ?? 0;
+            int capacity = 500;
 
+
+
+            _context.WarehouseLogs.Add(new WarehouseLog
+            {
+                Date = DateTime.UtcNow,
+                PackageCount = currentCount - 1,
+                Capacity = capacity
+            });
             await _context.SaveChangesAsync();
             return Ok("A futár elindult a csomaggal a raktárból!");
         }

@@ -22,6 +22,7 @@ namespace Csomagkuldo.Data
         {
             configurationBuilder.Properties<Enum>().HaveConversion<string>();
         }
+        
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -49,6 +50,8 @@ namespace Csomagkuldo.Data
       .WithMany(sf => sf.Packages)
       .HasForeignKey(p => p.Size)
       .HasPrincipalKey(sf => sf.Type);
+
+          modelBuilder.Entity<User>().HasQueryFilter(u => u.IsActive);
         }
     }
 }
