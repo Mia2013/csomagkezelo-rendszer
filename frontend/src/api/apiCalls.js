@@ -39,6 +39,10 @@ export const endpoints = {
   adminShippingFees: `${controllers.ADMIN}/shippingfees`,
   adminCourierTasks: `${controllers.ADMIN}/couriertasks`,
   adminActiveCourierTasks: `${controllers.ADMIN}/couriertasks/active`,
+  adminWarehouseStat: `${controllers.ADMIN}/warehousehourlystat`,
+  adminCarsStat: `${controllers.ADMIN}/carsstat`,
+  adminCourierStats: `${controllers.ADMIN}/courierstats`,
+  adminAvgDeliveryTime: `${controllers.ADMIN}/avgdeliverytime`,
 
 };
 

@@ -10,7 +10,7 @@ import WarehouseAssignToCourierList from "../components/Warehouse/WarehouseAssig
 import WarehouseGetPackagesByStatus from "../components/Warehouse/WarehouseGetPackagesByStatus";
 
 const WarehousePage = () => {
-  const [selectedId, setSelectedId] = useState("pickup");
+  const [selectedId, setSelectedId] = useState("incoming");
   const [counts, setCounts] = useState({});
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -22,20 +22,6 @@ const WarehousePage = () => {
   };
 
   const options = [
-    {
-      id: "pickup",
-      title: "Felvételre váró csomagok",
-      icon: <LocalShipping />,
-      count: counts.pickup ?? 0,
-      render: () => <WarehouseAssignToCourierList type="pickup" onLoaded={setCount("pickup")} reloadKey={reloadKey} />,
-    },
-    {
-      id: "delivery",
-      title: "Kiszállításra váró csomagok",
-      icon: <Inventory2 />,
-      count: counts.delivery ?? 0,
-      render: () => <WarehouseAssignToCourierList type="delivery" onLoaded={setCount("delivery")} reloadKey={reloadKey} />,
-    },
     {
       id: "incoming",
       title: "Beérkező csomagok",
@@ -50,6 +36,20 @@ const WarehousePage = () => {
           reloadKey={reloadKey}
         />
       ),
+    },
+    {
+      id: "pickup",
+      title: "Felvételre váró csomagok",
+      icon: <LocalShipping />,
+      count: counts.pickup ?? 0,
+      render: () => <WarehouseAssignToCourierList type="pickup" onLoaded={setCount("pickup")} reloadKey={reloadKey} />,
+    },
+    {
+      id: "delivery",
+      title: "Kiszállításra váró csomagok",
+      icon: <Inventory2 />,
+      count: counts.delivery ?? 0,
+      render: () => <WarehouseAssignToCourierList type="delivery" onLoaded={setCount("delivery")} reloadKey={reloadKey} />,
     },
   ];
 

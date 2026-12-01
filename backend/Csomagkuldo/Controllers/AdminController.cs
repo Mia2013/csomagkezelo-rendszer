@@ -534,7 +534,7 @@ namespace Csomagkuldo.Controllers
             return Ok(tasks);
         }
         //RAKTÁR STATISZTIKA
-        [HttpGet("waehousehourlystat")]
+        [HttpGet("warehousehourlystat")]
         public async Task<ActionResult> WareHouseHourlyStat([FromQuery] DateTime? date)
         {
             var targetDate = (date ?? DateTime.Today).Date;
@@ -589,10 +589,11 @@ namespace Csomagkuldo.Controllers
                 _ => DateTime.MinValue
             };
 
-            var stats = await _context.CourierTasks.Where(ct => ct.AssignmentTime >= startDate).GroupBy(ct => new { ct.CourierId })
+            var stats = await _context.CourierTasks.Where(ct => ct.AssignmentTime >= startDate).GroupBy(ct => new { ct.CourierId, CourierName = ct.Courier.LastName + " " + ct.Courier.FirstName })
                 .Select(g => new
                 {
                     CourierId = g.Key.CourierId,
+                    CourierName = g.Key.CourierName,
                     TotalTasks = g.Count(),
                     CompletedDeliveries = g.Count(ct => ct.Status == CourierTaskStatus.Completed && ct.TaskType == CourierTaskType.Delivery),
                     CompletedPickups = g.Count(ct => ct.Status == CourierTaskStatus.Completed && ct.TaskType == CourierTaskType.Pickup),
