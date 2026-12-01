@@ -6,6 +6,7 @@ import Inventory2 from "@mui/icons-material/Inventory2";
 import DirectionsCar from "@mui/icons-material/DirectionsCar";
 import Payments from "@mui/icons-material/Payments";
 import LocalShipping from "@mui/icons-material/LocalShipping";
+import BarChart from "@mui/icons-material/BarChart";
 
 import Dashboard from "../components/Dashboard";
 import AdminUserList from "../components/Admin/AdminUserList";
@@ -13,9 +14,10 @@ import AdminPackageList from "../components/Admin/AdminPackageList";
 import AdminCourierTaskList from "../components/Admin/AdminCourierTaskList";
 import AdminCarList from "../components/Admin/AdminCarList";
 import AdminShippingFeeList from "../components/Admin/AdminShippingFeeList";
+import AdminStatistics from "../components/Admin/Statistics/AdminStatistics";
 
 const AdminPage = () => {
-  const [selectedId, setSelectedId] = useState("users");
+  const [selectedId, setSelectedId] = useState("packages");
   const [counts, setCounts] = useState({});
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -27,13 +29,6 @@ const AdminPage = () => {
   };
 
   const options = [
-    {
-      id: "users",
-      title: "Felhasználók",
-      icon: <People />,
-      count: counts.users ?? 0,
-      render: () => <AdminUserList onLoaded={setCount("users")} reloadKey={reloadKey} />,
-    },
     {
       id: "packages",
       title: "Csomagok",
@@ -62,8 +57,22 @@ const AdminPage = () => {
       count: counts.shippingFees ?? 0,
       render: () => <AdminShippingFeeList onLoaded={setCount("shippingFees")} reloadKey={reloadKey} />,
     },
+    {
+      id: "statistics",
+      title: "Statisztikák",
+      icon: <BarChart />,
+      count: counts.statistics ?? 0,
+      render: () => <AdminStatistics onLoaded={setCount("statistics")} reloadKey={reloadKey} />,
+    },
+    {
+      id: "users",
+      title: "Felhasználók",
+      icon: <People />,
+      count: counts.users ?? 0,
+      render: () => <AdminUserList onLoaded={setCount("users")} reloadKey={reloadKey} />,
+    },
   ];
-
+  
   return (
     <Dashboard
       title="Adminisztráció"
