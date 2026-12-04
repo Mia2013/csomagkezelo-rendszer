@@ -69,14 +69,17 @@ const AuthProvider = ({ children }) => {
             .catch(e => setAlert({ message: e.message || "Hiba a regisztráció során!", severity: "error" }));
     };
 
-    const updateUser = (formData) => {
+    const updateUser = (formData) =>
         putData(`${endpoints.updateUser}/${user.userId}`, formData)
             .then(updatedUser => {
                 setUser(prev => ({ ...prev, ...updatedUser }));
                 setAlert({ message: "Profil sikeresen frissítve!", severity: "success" });
+                return true;
             })
-            .catch(error => setAlert({ message: error.message || "Hiba a frissítés során!", severity: "error" }));
-    };
+            .catch(error => {
+                setAlert({ message: error.message || "Hiba a frissítés során!", severity: "error" });
+                return false;
+            });
 
     const logOut = () => {
         setToken("");

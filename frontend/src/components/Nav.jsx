@@ -6,6 +6,7 @@ import {
   Box,
   Button,
   Toolbar,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { Link, useLocation } from "react-router";
@@ -20,6 +21,7 @@ const Navigation = () => {
   const location = useLocation();
   const { user, isAuthenticated } = useAuth();
   const homePage = allPages.filter((q) => q.path === "/")[0];
+  const canOpenProfile = user?.role === ROLES.CUSTOMER;
 
   const navPages = useMemo(() => {
     const currentRole = user?.role || ROLES.GUEST;
@@ -64,24 +66,36 @@ const Navigation = () => {
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             {isAuthenticated && (
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Avatar
+              <Tooltip title={canOpenProfile ? "Profil" : ""}>
+                <Box
+                  component={canOpenProfile ? Link : "div"}
+                  to={canOpenProfile ? "/profil" : undefined}
                   sx={{
-                    width: 32,
-                    height: 32,
-                    bgcolor: "primary.main",
-                    fontSize: 16,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    textDecoration: "none",
+                    cursor: canOpenProfile ? "pointer" : "default",
                   }}
                 >
-                  <PersonIcon fontSize="small" />
-                </Avatar>
-                <Typography
-                  variant="body2"
-                  sx={{ color: "text.primary", fontWeight: 600 }}
-                >
-                  {user?.firstName}
-                </Typography>
-              </Box>
+                  <Avatar
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      bgcolor: "primary.main",
+                      fontSize: 16,
+                    }}
+                  >
+                    <PersonIcon fontSize="small" />
+                  </Avatar>
+                  <Typography
+                    variant="body2"
+                    sx={{ color: "text.primary", fontWeight: 600 }}
+                  >
+                    {user?.firstName}
+                  </Typography>
+                </Box>
+              </Tooltip>
             )}
             <LogoutBtn />
           </Box>

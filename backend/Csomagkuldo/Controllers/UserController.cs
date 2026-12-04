@@ -1,7 +1,9 @@
 using Csomagkuldo.Data;
 using System.Security.Claims;
 using Csomagkuldo.DTOs;
+using Csomagkuldo.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -53,17 +55,64 @@ namespace Csomagkuldo.Controllers
         }
 
 
-        [Authorize(Roles = "Admin")]
+        //SAJÁT PROFIL MÓDOSÍTÁSA
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateProfileDTO dto)
+        {
+            if (User.FindFirstValue("userId") != id.ToString() && !User.IsInRole("Admin"))
+            {
+                return Forbid();
+            }
+
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
+            if (user == null)
+            {
+                return NotFound($"A(z) {id} azonosítójú felhasználó nem található!");
+            }
+
+            user.FirstName = dto.FirstName;
+            user.LastName = dto.LastName;
+            user.Email = dto.Email;
+            user.NormalizedEmail = dto.Email.ToUpper();
+            user.PhoneNumber = dto.PhoneNumber;
+            user.Address = dto.Address;
+
+            if (!string.IsNullOrEmpty(dto.Password))
+            {
+                PasswordHasher<User> passhasher = new PasswordHasher<User>();
+                user.PasswordHash = passhasher.HashPassword(user, dto.Password);
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new UserProfileDTO
+            {
+                Id = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
+                Address = user.Address,
+                PhoneNumber = user.PhoneNumber,
+                Role = user.Role
+            });
+        }
+
+        //FIÓK TÖRLÉSE (SOFT DELETE)
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
+            if (User.FindFirstValue("userId") != id.ToString() && !User.IsInRole("Admin"))
+            {
+                return Forbid();
+            }
+
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
             if (user == null)
             {
                 return NotFound($"A(z) {id} azonosítójú felhasználó nem található!");
 
             }
-            _context.Users.Remove(user);
+            user.IsActive = false;
             await _context.SaveChangesAsync();
             return Ok($"A(z) {id} azonosítójú felhasználó sikeresen törlésre került!");
         }

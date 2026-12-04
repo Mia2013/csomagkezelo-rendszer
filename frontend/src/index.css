@@ -3,3 +3,21 @@ body{
     margin: 0;
     box-sizing: border-box;
 }
+/* Csomagcímke nyomtatása: csak a címke látszik */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .package-label,
+    .package-label * {
+        visibility: visible;
+    }
+    .package-label {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0 !important;
+    }
+}
