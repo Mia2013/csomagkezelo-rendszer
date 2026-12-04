@@ -62,3 +62,5 @@ export const TASK_RESULTS = {
   DeliveryCompleted: { label: "Kézbesítve", color: "success" },
   DeliveryFailed: { label: "Sikertelen", color: "error" },
 };
+
+export const formatPrice = (price) => `${Number(price).toLocaleString("hu-HU")} Ft`;

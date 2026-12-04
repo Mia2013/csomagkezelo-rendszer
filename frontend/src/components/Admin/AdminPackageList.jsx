@@ -27,11 +27,10 @@ import LocalShipping from "@mui/icons-material/LocalShipping";
 import Search from "@mui/icons-material/Search";
 
 import { deleteData, endpoints, getData } from "../../api/apiCalls";
-import { PACKAGE_STATUS_COLORS, PACKAGE_STATUS_LABELS } from "../../constants/constants";
+import { PACKAGE_STATUS_COLORS, PACKAGE_STATUS_LABELS, formatPrice } from "../../constants/constants";
 import { useAuth } from "../../provider/AuthContext";
 import AdminPackageForm from "./AdminPackageForm";
 import AdminReassignForm from "./AdminReassignForm";
-
 const AdminPackageList = ({ onLoaded, reloadKey }) => {
   const { setAlert } = useAuth();
   const [packages, setPackages] = useState([]);
@@ -137,6 +136,7 @@ const AdminPackageList = ({ onLoaded, reloadKey }) => {
                   <TableCell>Feladó</TableCell>
                   <TableCell>Címzett</TableCell>
                   <TableCell>Méret</TableCell>
+                  <TableCell>Díj</TableCell>
                   <TableCell>Futár</TableCell>
                   <TableCell>Művelet</TableCell>
                 </TableRow>
@@ -162,6 +162,7 @@ const AdminPackageList = ({ onLoaded, reloadKey }) => {
                       <Typography variant="body2" color="text.secondary">{item.recipientAddress}</Typography>
                     </TableCell>
                     <TableCell>{item.size}</TableCell>
+                    <TableCell>{formatPrice(item.price)}</TableCell>
                     <TableCell>{item.courierName ?? "–"}</TableCell>
                     <TableCell>
                       <Box sx={{ display: "flex", gap: 3 }}>

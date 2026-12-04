@@ -14,6 +14,7 @@ export const endpoints = {
   loginUser: `${controllers.AUTH}/login`,
   createPackage: `${controllers.PACKAGE}`,
   trackPackage: `${controllers.PACKAGE}/track`,
+  shippingFees: `${controllers.PACKAGE}/shippingFees`,
   getAllByUser: `${controllers.PACKAGE}/getAllByUser`,
   getUserById: `${controllers.USER}`,
   updateUser: `${controllers.USER}`,

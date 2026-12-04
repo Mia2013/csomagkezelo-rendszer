@@ -24,10 +24,9 @@ import {
 import Edit from "@mui/icons-material/Edit";
 import { endpoints, getData } from "../api/apiCalls";
 import PackageUpdateForm from "./PackageUpdateForm";
-import { PACKAGE_STATUS_COLORS, PACKAGE_STATUS_LABELS } from "../constants/constants";
+import { PACKAGE_STATUS_COLORS, PACKAGE_STATUS_LABELS, formatPrice } from "../constants/constants";
 import { useAuth } from "../provider/AuthContext";
 import dayjs from "../utils/dayjs";
-
 const PackageListUser = () => {
   const { setAlert } = useAuth();
   const [packages, setPackages] = useState([]);
@@ -85,6 +84,7 @@ const PackageListUser = () => {
                     <TableCell>Követési szám</TableCell>
                     <TableCell>{sentPackagesTab ? "Címzett" : "Feladó"}</TableCell>
                     <TableCell>Méret</TableCell>
+                    {sentPackagesTab && <TableCell>Díj</TableCell>}
                     <TableCell>Felvétel</TableCell>
                     <TableCell>Státusz</TableCell>
                     {sentPackagesTab && <TableCell>Művelet</TableCell>}
@@ -100,6 +100,7 @@ const PackageListUser = () => {
                       </TableCell>
                       <TableCell>{sentPackagesTab ? item.recipientName : item.senderName}</TableCell>
                       <TableCell>{item.size}</TableCell>
+                      {sentPackagesTab && <TableCell>{formatPrice(item.price)}</TableCell>}
                       <TableCell>
                         {dayjs(item.pickupDate).format("YYYY. MM. DD.")} {item.pickupSlot}
                       </TableCell>

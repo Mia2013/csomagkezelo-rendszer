@@ -26,7 +26,7 @@ public class CreatePackageDTO
     [Required, StringLength(254), EmailAddress]
     public string RecipientEmail { get; set; } = string.Empty;
 
-    [Required, Range(0, int.MaxValue)]
+    [Range(0, int.MaxValue)]
     public int? Value { get; set; }
 
     // A tömeget grammban kérjük, később lehet tört kiló is.

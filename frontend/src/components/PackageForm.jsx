@@ -21,6 +21,7 @@ import LocalShipping from "@mui/icons-material/LocalShipping";
 import { useAuth } from "../provider/AuthContext";
 import { endpoints, getData, postData } from "../api/apiCalls";
 import dayjs from "../utils/dayjs";
+import { formatPrice } from "../constants/constants";
 
 const getEarliestPickupDate = () =>
   dayjs().tz("Europe/Budapest").add(1, "day").format("YYYY-MM-DD");
@@ -57,7 +58,17 @@ const PackageForm = () => {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const [fees, setFees] = useState([]);
   const sendingRef = useRef(false);
+
+  const fee = fees.find((f) => f.type === data.size);
+  const price = fee && (isAuthenticated ? fee.registeredPrice : fee.unregisteredPrice);
+
+  useEffect(() => {
+    getData(endpoints.shippingFees)
+      .then(setFees)
+      .catch(() => setFees([]));
+  }, []);
 
   const getUserById = async (id) => {
     try {
@@ -106,9 +117,6 @@ const PackageForm = () => {
     if (!data.recipientEmail.trim()) {
       errors.recipientEmail = "Címzett e-mail-címe kötelező!";
     }
-    if (data.value === "") {
-      errors.value = "Csomag értéke kötelező!";
-    }
     if (data.weight < 1 || data.weight > 30000) {
       errors.weight = "A tömeg 1 és 30 000 gramm között legyen!";
     }
@@ -134,7 +142,7 @@ const PackageForm = () => {
     try {
       const created = await postData(endpoints.createPackage, {
         ...data,
-        value: Number(data.value),
+        value: data.value === "" ? null : Number(data.value),
         weight: Number(data.weight),
       });
       setResult(created);
@@ -200,6 +208,10 @@ const PackageForm = () => {
               </IconButton>
             </Tooltip>
           </Stack>
+          <Alert severity="info">
+            Fizetendő szállítási díj: <b>{formatPrice(result.price)}</b>. A
+            díjat a futárnál kell kifizetni a csomag felvételekor.
+          </Alert>
           <Button
             component={Link}
             variant="contained"
@@ -273,9 +285,10 @@ const PackageForm = () => {
                 Csomag
               </SectionTitle>
               <TextField
-                label="Csomag értéke (Ft)*"
+                label="Csomag értéke (Ft)"
                 type="number"
                 {...fieldProps("value")}
+                helperText={fieldErrors.value || "Nem kötelező"}
               />
               <Stack direction="row" spacing={2}>
                 <TextField select label="Méret" {...fieldProps("size")}>
@@ -304,6 +317,15 @@ const PackageForm = () => {
                   <MenuItem value="12:00-16:00">12:00-16:00</MenuItem>
                 </TextField>
               </Stack>
+              {fee && (
+                <Alert severity="info" icon={false}>
+                  Szállítási díj: <b>{formatPrice(price)}</b>
+                  <Typography variant="body2" color="text.secondary">
+                    {data.size} méret, max. {fee.maxSize}. Fizetés a futárnál,
+                    felvételkor.
+                  </Typography>
+                </Alert>
+              )}
             </Stack>
           </Box>
 

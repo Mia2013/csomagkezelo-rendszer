@@ -68,7 +68,7 @@ describe("Csomagelőjegyzés", () => {
     await user.click(
       screen.getByRole("button", { name: "Csomag előjegyzése" }),
     );
-    expect(await screen.findByText(number)).toBeInTheDocument();
+    expect(await screen.findAllByText(number)).toHaveLength(2);
     expect(postData).toHaveBeenCalledWith(
       "Package",
       expect.objectContaining({
@@ -130,7 +130,7 @@ describe("Csomagelőjegyzés", () => {
     ).toBeDisabled();
     expect(postData).toHaveBeenCalledTimes(1);
     finish({ trackingNumber: number });
-    await screen.findByText(number);
+    await screen.findAllByText(number);
   });
 
   it("üres űrlapot nem küld el", async () => {

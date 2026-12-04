@@ -295,6 +295,7 @@ namespace Csomagkuldo.Controllers
                     RecipientEmail = p.RecipientEmail,
                     PickupSlot = p.PickupSlot,
                     Value = p.Value,
+                    Price = p.Price,
                     Weight = p.Weight,
                     Size = p.Size,
                     SenderName = p.SenderName,
@@ -331,6 +332,7 @@ namespace Csomagkuldo.Controllers
                     RecipientEmail = p.RecipientEmail,
                     PickupSlot = p.PickupSlot,
                     Value = p.Value,
+                    Price = p.Price,
                     Weight = p.Weight,
                     Size = p.Size,
                     SenderName = p.SenderName,
@@ -356,9 +358,12 @@ namespace Csomagkuldo.Controllers
         {
             DateTime now = DateTime.UtcNow;
 
+            var fee = await _context.ShippingFees.FirstAsync(f => f.Type == dto.Size);
+
             var package = new Package
             {
-                TrackingNumber = Guid.NewGuid().ToString("N")[..10].ToUpper(), 
+                Price = dto.SenderId != null ? fee.RegisteredPrice : fee.UnregisteredPrice,
+                TrackingNumber = Guid.NewGuid().ToString("N")[..10].ToUpper(),
                 SenderId = dto.SenderId, 
                 SenderName = dto.SenderName.Trim(),
                 SenderAddress = dto.SenderAddress.Trim(),
@@ -392,7 +397,8 @@ namespace Csomagkuldo.Controllers
             {
                 TrackingNumber = package.TrackingNumber,
                 Status = package.CurrentStatus,
-                CreatedAt = package.CreatedAt
+                CreatedAt = package.CreatedAt,
+                Price = package.Price
             });
         }
 
@@ -402,6 +408,12 @@ namespace Csomagkuldo.Controllers
         {
             var package = await _context.Packages.FindAsync(id);
             if (package == null) return NotFound();
+
+            if (dto.Size != package.Size)
+            {
+                var fee = await _context.ShippingFees.FirstAsync(f => f.Type == dto.Size);
+                package.Price = dto.SenderId != null ? fee.RegisteredPrice : fee.UnregisteredPrice;
+            }
 
             package.SenderPhoneNumber = dto.SenderPhoneNumber;
             package.RecipientPhoneNumber = dto.RecipientPhoneNumber;
