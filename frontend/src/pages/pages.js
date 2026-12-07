@@ -7,6 +7,7 @@ import MyPackages from "./MyPackages.jsx";
 import WarehousePage from "./Warehouse.jsx";
 import CourierPage from "./Courier.jsx";
 import AdminPage from "./Admin.jsx";
+import Profile from "./Profile.jsx";
 
 export const allPages = [
   {
@@ -65,5 +66,13 @@ export const allPages = [
     component: AdminPage,
     showInNavbar: true,
     roles: [ROLES.ADMIN],
+  },
+  {
+    id: "profile",
+    name: "Profil",
+    path: "/profil",
+    component: Profile,
+    showInNavbar: false,
+    roles: [ROLES.CUSTOMER],
   },
 ];

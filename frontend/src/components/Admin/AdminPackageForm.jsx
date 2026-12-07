@@ -55,7 +55,7 @@ const AdminPackageForm = ({ item, onSaved, onCancel }) => {
             <MenuItem value="L">L</MenuItem>
           </TextField>
           <TextField label="Súly*" name="weight" type="number" defaultValue={item.weight} required fullWidth />
-          <TextField label="Érték*" name="value" type="number" defaultValue={item.value} required fullWidth />
+          <TextField label="Érték" name="value" type="number" defaultValue={item.value} fullWidth />
         </Stack>
         <Stack direction="row" spacing={2}>
           <TextField

@@ -48,6 +48,8 @@ public class PackageController : ControllerBase
             senderId = int.Parse(User.FindFirstValue("userId")!);
         }
 
+        var fee = await _context.ShippingFees.FirstAsync(f => f.Type == dto.Size);
+
         var package = new Package
         {
             TrackingNumber = Guid.NewGuid().ToString("N")[..10].ToUpper(),
@@ -59,7 +61,8 @@ public class PackageController : ControllerBase
             RecipientAddress = dto.RecipientAddress.Trim(),
             RecipientPhoneNumber = dto.RecipientPhoneNumber.Trim(),
             RecipientEmail = dto.RecipientEmail.Trim(),
-            Value = dto.Value!.Value,
+            Value = dto.Value ?? 0,
+            Price = senderId != null ? fee.RegisteredPrice : fee.UnregisteredPrice,
             Weight = dto.Weight!.Value,
             Size = dto.Size,
             PickupDate = dto.PickupDate.Value.ToDateTime(TimeOnly.MinValue),
@@ -81,9 +84,30 @@ public class PackageController : ControllerBase
         {
             TrackingNumber = package.TrackingNumber,
             Status = package.CurrentStatus,
-            CreatedAt = package.CreatedAt
+            CreatedAt = package.CreatedAt,
+            Price = package.Price
         };
         return CreatedAtAction(nameof(Track), new { trackingNumber = package.TrackingNumber }, result);
+    }
+
+    //SZÁLLÍTÁSI DÍJAK 
+    [AllowAnonymous]
+    [HttpGet("shippingFees")]
+    public async Task<IActionResult> GetShippingFees()
+    {
+        var fees = await _context.ShippingFees.AsNoTracking()
+            .OrderBy(f => f.RegisteredPrice)
+            .Select(f => new ShippingFeeDTO
+            {
+                Id = f.Id,
+                Type = f.Type,
+                MaxSize = f.MaxSize,
+                RegisteredPrice = f.RegisteredPrice,
+                UnregisteredPrice = f.UnregisteredPrice,
+                CapacityUnit = f.CapacityUnit
+            })
+            .ToListAsync();
+        return Ok(fees);
     }
 
     [AllowAnonymous]
@@ -167,9 +191,11 @@ public class PackageController : ControllerBase
             package.RecipientAddress = dto.RecipientAddress;
         }
 
-        if (dto.Size.HasValue)
+        if (dto.Size.HasValue && dto.Size.Value != package.Size)
         {
+            var fee = await _context.ShippingFees.FirstAsync(f => f.Type == dto.Size.Value);
             package.Size = dto.Size.Value;
+            package.Price = fee.RegisteredPrice;
         }
 
         await _context.SaveChangesAsync();
@@ -202,6 +228,7 @@ public class PackageController : ControllerBase
                 CurrentStatus = p.CurrentStatus,
                 CreatedAt = p.CreatedAt,
                 Value = p.Value,
+                Price = p.Price,
                 Weight = p.Weight,
                 SenderPhoneNumber = p.SenderPhoneNumber,
                 RecipientPhoneNumber = p.RecipientPhoneNumber,

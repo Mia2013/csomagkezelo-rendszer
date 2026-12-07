@@ -14,8 +14,8 @@ namespace Csomagkuldo.Models
         public string? RecipientPhoneNumber { get; set; }
         public string? RecipientEmail { get; set; }
         public string? PickupSlot { get; set; }
-
         public int Value { get; set; }
+        public int Price { get; set; }
 
         public int Weight { get; set; }
 
