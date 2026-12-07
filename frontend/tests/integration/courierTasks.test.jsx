@@ -1,0 +1,75 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { http, HttpResponse } from "msw";
+import dayjs from "dayjs";
+import { server } from "../server";
+import AuthProvider from "../../src/provider/AuthProvider";
+import Layout from "../../src/pages/Layout";
+import CourierPage from "../../src/pages/Courier";
+
+const api = "https://localhost:7259/api";
+const token = `x.${btoa(JSON.stringify({ userId: "7", role: "Courier", firstName: "Péter" }))}.y`;
+const pickupTask = {
+  id: 1,
+  packageId: 10,
+  taskType: "Pickup",
+  trackingNumber: "ABC123",
+  senderAddress: "Veszprém, Fő utca 1.",
+  size: "M",
+  pickupDate: dayjs().format("YYYY-MM-DD"),
+  pickupSlot: "09:00-12:00",
+};
+
+beforeAll(() => server.listen());
+beforeEach(() => {
+  localStorage.setItem("csomagkezelo_token", token);
+  server.use(
+    http.get(`${api}/CourierTask/pickuptasks/7`, () => HttpResponse.json([pickupTask])),
+    http.get(`${api}/CourierTask/deliverytasks/7`, () => HttpResponse.json([])),
+    http.get(`${api}/CourierTask/history/7`, () => HttpResponse.json({ tasks: [] })),
+  );
+});
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+function renderPage() {
+  render(
+    <MemoryRouter>
+      <Routes>
+        <Route element={<AuthProvider><Layout /></AuthProvider>}>
+          <Route path="/" element={<CourierPage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe("Futár feladatai", () => {
+  it("a csomag felvétele sikeres", async () => {
+    server.use(http.put(`${api}/CourierTask/pickuppackage/10`, () => HttpResponse.json({})));
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText("ABC123")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Felvéve" }));
+
+    expect(await screen.findByText("A csomagot felvetted.")).toBeInTheDocument();
+  });
+
+  it("szerverhibánál hibaüzenetet mutat", async () => {
+    server.use(
+      http.put(`${api}/CourierTask/pickuppackage/10`, () =>
+        HttpResponse.text("A csomag már fel lett véve!", { status: 400 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText("ABC123")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Felvéve" }));
+
+    expect(await screen.findByText("A csomag már fel lett véve!")).toBeInTheDocument();
+  });
+});
