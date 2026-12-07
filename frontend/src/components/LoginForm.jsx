@@ -91,6 +91,7 @@ const LoginForm = () => {
           >
           <InputLabel htmlFor="login-password">Jelszó*</InputLabel>
             <OutlinedInput
+              id="login-password"
               inputRef={passwordRef}
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
