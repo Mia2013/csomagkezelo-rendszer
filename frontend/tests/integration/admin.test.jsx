@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -103,6 +103,139 @@ describe("Admin: felhasználók", () => {
     await createUser(user);
 
     expect(await screen.findByText("Ez az e-mail-cím már foglalt!")).toBeInTheDocument();
+  });
+});
+
+describe("Admin: csomagok", () => {
+  const pkg = {
+    id: 7,
+    trackingNumber: "PKG777",
+    senderName: "Kis Anna",
+    senderAddress: "Veszprém, Fő utca 1.",
+    recipientName: "Nagy Béla",
+    recipientAddress: "Pápa, Fő tér 2.",
+    size: "M",
+    weight: 1200,
+    value: 0,
+    price: 1500,
+    pickupDate: "2026-12-10",
+    pickupSlot: "09:00-12:00",
+    currentStatus: "AssignedForPickup",
+    courierName: "Futár Péter",
+  };
+
+  beforeEach(() => {
+    server.use(
+      http.get(`${api}/Admin/packages`, () => HttpResponse.json([pkg])),
+      http.get(`${api}/WareHouse/couriers`, () => HttpResponse.json([{ id: 8, fullName: "Futár Pál" }])),
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  async function editRecipient(user) {
+    await user.click(await screen.findByRole("button", { name: "Csomag szerkesztése" }));
+    const name = screen.getByLabelText(/Címzett neve/);
+    await user.clear(name);
+    await user.type(name, "Nagy Bálint");
+    await user.click(screen.getByRole("button", { name: "Mentés" }));
+  }
+
+  async function reassign(user) {
+    await user.click(await screen.findByRole("button", { name: "Csomag átrendelése" }));
+    await user.click(await screen.findByRole("combobox", { name: /Új futár/ }));
+    await user.click(screen.getByRole("option", { name: "Futár Pál" }));
+    await user.click(screen.getByRole("button", { name: "Mentés" }));
+  }
+
+  it("a csomag szerkesztése sikeres", async () => {
+    let sent;
+    server.use(
+      http.put(`${api}/Admin/packages/7`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await editRecipient(user);
+
+    expect(await screen.findByText("A(z) PKG777 csomag adatai frissítve.")).toBeInTheDocument();
+    expect(sent.recipientName).toBe("Nagy Bálint");
+  });
+
+  it("szerkesztésnél szerverhibát mutat", async () => {
+    server.use(
+      http.put(`${api}/Admin/packages/7`, () =>
+        HttpResponse.text("Kézbesített csomag nem módosítható!", { status: 400 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await editRecipient(user);
+
+    expect(await screen.findByText("Kézbesített csomag nem módosítható!")).toBeInTheDocument();
+  });
+
+  it("a csomag törlése sikeres", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    server.use(http.delete(`${api}/Admin/packages/7`, () => HttpResponse.json({})));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Csomag törlése" }));
+
+    expect(await screen.findByText("A(z) PKG777 csomag törölve.")).toBeInTheDocument();
+  });
+
+  it("ha a törlést nem erősíti meg, nem töröl", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    let deleted = false;
+    server.use(
+      http.delete(`${api}/Admin/packages/7`, () => {
+        deleted = true;
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Csomag törlése" }));
+
+    expect(deleted).toBe(false);
+    expect(screen.getByText("PKG777")).toBeInTheDocument();
+  });
+
+  it("a csomag átrendelése sikeres", async () => {
+    let sent;
+    server.use(
+      http.put(`${api}/Admin/packages/reassign/7`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await reassign(user);
+
+    expect(await screen.findByText("A(z) PKG777 csomag átrendelve.")).toBeInTheDocument();
+    expect(sent).toEqual({ courierId: 8 });
+  });
+
+  it("átrendelésnél szerverhibát mutat", async () => {
+    server.use(
+      http.put(`${api}/Admin/packages/reassign/7`, () =>
+        HttpResponse.text("A csomag már nem rendelhető át!", { status: 400 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await reassign(user);
+
+    expect(await screen.findByText("A csomag már nem rendelhető át!")).toBeInTheDocument();
   });
 });
 
