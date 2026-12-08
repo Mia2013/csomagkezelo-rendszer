@@ -11,6 +11,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   Tabs,
   Typography,
@@ -59,6 +60,8 @@ const CourierHistory = ({ onLoaded, reloadKey }) => {
   const [tasks, setTasks] = useState([]);
   const [period, setPeriod] = useState("weekly");
   const [periodStart, setPeriodStart] = useState(getPeriodStart(dayjs(), "weekly"));
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const loadHistory = async () => {
     try {
@@ -78,6 +81,12 @@ const CourierHistory = ({ onLoaded, reloadKey }) => {
   const changePeriod = (value) => {
     setPeriod(value);
     setPeriodStart(getPeriodStart(dayjs(), value));
+    setPage(0);
+  };
+
+  const changePeriodStart = (value) => {
+    setPeriodStart(value);
+    setPage(0);
   };
 
   const nextPeriodStart = getNextPeriodStart(periodStart, period, 1);
@@ -104,13 +113,13 @@ const CourierHistory = ({ onLoaded, reloadKey }) => {
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <IconButton
-            onClick={() => setPeriodStart(getNextPeriodStart(periodStart, period, -1))}
+            onClick={() => changePeriodStart(getNextPeriodStart(periodStart, period, -1))}
             aria-label="Előző"
           >
             <ChevronLeft />
           </IconButton>
           <Typography variant="h6">{getPeriodLabel(periodStart, period)}</Typography>
-          <IconButton disabled={isCurrentPeriod} onClick={() => setPeriodStart(nextPeriodStart)} aria-label="Következő">
+          <IconButton disabled={isCurrentPeriod} onClick={() => changePeriodStart(nextPeriodStart)} aria-label="Következő">
             <ChevronRight />
           </IconButton>
         </Box>
@@ -137,7 +146,7 @@ const CourierHistory = ({ onLoaded, reloadKey }) => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {periodTasks.map((task) => (
+              {periodTasks.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((task) => (
                 <TableRow key={task.taskId}>
                   <TableCell>
                     <TaskTypeLabel type={task.taskType} />
@@ -153,6 +162,19 @@ const CourierHistory = ({ onLoaded, reloadKey }) => {
               ))}
             </TableBody>
           </Table>
+          <TablePagination
+            component="div"
+            count={periodTasks.length}
+            page={page}
+            rowsPerPage={rowsPerPage}
+            rowsPerPageOptions={[10, 25, 50]}
+            labelRowsPerPage="Sorok száma:"
+            onPageChange={(e, value) => setPage(value)}
+            onRowsPerPageChange={(e) => {
+              setRowsPerPage(Number(e.target.value));
+              setPage(0);
+            }}
+          />
         </TableContainer>
       )}
     </Paper>

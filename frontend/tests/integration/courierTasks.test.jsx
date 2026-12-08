@@ -73,3 +73,28 @@ describe("Futár feladatai", () => {
     expect(await screen.findByText("A csomag már fel lett véve!")).toBeInTheDocument();
   });
 });
+
+describe("Futár előzményei", () => {
+  it("10 soronként lapoz", async () => {
+    const tasks = Array.from({ length: 11 }, (_, i) => ({
+      taskId: i + 1,
+      taskType: "Pickup",
+      taskStatus: "Done",
+      trackingNumber: `HIS${i + 1}`,
+      assignmentTime: dayjs().toISOString(),
+    }));
+    server.use(http.get(`${api}/CourierTask/history/7`, () => HttpResponse.json({ tasks })));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: /Előzmények/ }));
+
+    expect(await screen.findByText("HIS10")).toBeInTheDocument();
+    expect(screen.queryByText("HIS11")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Go to next page" }));
+
+    expect(screen.getByText("HIS11")).toBeInTheDocument();
+    expect(screen.queryByText("HIS1")).not.toBeInTheDocument();
+  });
+});
