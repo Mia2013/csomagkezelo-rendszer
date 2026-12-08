@@ -74,6 +74,49 @@ describe("Futár feladatai", () => {
   });
 });
 
+describe("Futár: kézbesítés", () => {
+  const deliveryTask = {
+    id: 2,
+    packageId: 20,
+    taskType: "Delivery",
+    status: "InProgress",
+    trackingNumber: "DEL456",
+    recipientAddress: "Pápa, Kossuth utca 5.",
+    size: "S",
+    pickupDate: dayjs().format("YYYY-MM-DD"),
+  };
+
+  beforeEach(() => {
+    server.use(http.get(`${api}/CourierTask/deliverytasks/7`, () => HttpResponse.json([deliveryTask])));
+  });
+
+  it("a csomag kézbesítése sikeres", async () => {
+    server.use(http.put(`${api}/CourierTask/deliver/20`, () => HttpResponse.json({})));
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText("DEL456")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Kézbesítve" }));
+
+    expect(await screen.findByText("A csomagot kézbesítetted.")).toBeInTheDocument();
+  });
+
+  it("szerverhibánál hibaüzenetet mutat", async () => {
+    server.use(
+      http.put(`${api}/CourierTask/deliver/20`, () =>
+        HttpResponse.text("A csomag már kézbesítve van!", { status: 400 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText("DEL456")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Kézbesítve" }));
+
+    expect(await screen.findByText("A csomag már kézbesítve van!")).toBeInTheDocument();
+  });
+});
+
 describe("Futár előzményei", () => {
   it("10 soronként lapoz", async () => {
     const tasks = Array.from({ length: 11 }, (_, i) => ({
