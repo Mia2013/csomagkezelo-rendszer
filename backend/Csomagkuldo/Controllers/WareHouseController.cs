@@ -20,6 +20,20 @@ namespace Csomagkuldo.Controllers
         {
             _context = context;
         }
+
+        [Authorize(Roles = "WarehouseOperator,Admin")]
+        [HttpGet("counts")]
+        public async Task<ActionResult<WarehouseCountsDTO>> GetCounts()
+        {
+            var counts = new WarehouseCountsDTO
+            {
+                Incoming = await _context.Packages.CountAsync(p => p.CurrentStatus == PackageStatus.InTransitToWarehouse),
+                Pickup = await _context.Packages.CountAsync(p => p.CurrentStatus == PackageStatus.PreBooked && p.CourierId == null),
+                Delivery = await _context.Packages.CountAsync(p => p.CurrentStatus == PackageStatus.AtWarehouse)
+            };
+
+            return Ok(counts);
+        }
         [Authorize(Roles = "WarehouseOperator,Admin")]
         [HttpGet("unassignedPrebooked")]
         public async Task<IActionResult> GetUnassignedPrebookedPackages()

@@ -25,6 +25,7 @@ export const endpoints = {
   receivetowarehouse: `${controllers.WAREHOUSE}/receivetowarehouse`,
   warehousePackages: `${controllers.WAREHOUSE}/packages`,
   couriers: `${controllers.WAREHOUSE}/couriers`,
+  warehouseCounts: `${controllers.WAREHOUSE}/counts`,
   pickuptasks: `${controllers.COURIER}/pickuptasks`,
   deliverytasks: `${controllers.COURIER}/deliverytasks`,
   pickuppackage: `${controllers.COURIER}/pickuppackage`,
@@ -43,6 +44,7 @@ export const endpoints = {
   adminCarsStat: `${controllers.ADMIN}/carsstat`,
   adminCourierStats: `${controllers.ADMIN}/courierstats`,
   adminAvgDeliveryTime: `${controllers.ADMIN}/avgdeliverytime`,
+  adminCounts: `${controllers.ADMIN}/counts`,
 
 };
 
