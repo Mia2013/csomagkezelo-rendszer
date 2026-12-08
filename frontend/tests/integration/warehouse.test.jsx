@@ -142,3 +142,41 @@ describe("Raktár: bevételezés", () => {
     expect(await screen.findByText("A csomag már a raktárban van!")).toBeInTheDocument();
   });
 });
+
+describe("Raktár: lapozás", () => {
+  const incomingList = (count) =>
+    Array.from({ length: count }, (_, i) => ({ ...incoming, id: i + 1, trackingNumber: `IN${i + 1}` }));
+
+  it("10 soronként lapoz", async () => {
+    server.use(http.get(`${api}/WareHouse/packages`, () => HttpResponse.json(incomingList(11))));
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText("IN10")).toBeInTheDocument();
+    expect(screen.queryByText("IN11")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Go to next page" }));
+
+    expect(screen.getByText("IN11")).toBeInTheDocument();
+  });
+
+  it("ha az utolsó oldal kiürül, az előző oldalra lép vissza", async () => {
+    let list = incomingList(11);
+    server.use(
+      http.get(`${api}/WareHouse/packages`, () => HttpResponse.json(list)),
+      http.put(`${api}/WareHouse/receivetowarehouse/11`, () => {
+        list = incomingList(10);
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText("IN10");
+    await user.click(screen.getByRole("button", { name: "Go to next page" }));
+    await user.click(screen.getByRole("button", { name: "Bevételezés" }));
+
+    expect(await screen.findByText("IN10")).toBeInTheDocument();
+    expect(screen.queryByText("IN11")).not.toBeInTheDocument();
+  });
+});

@@ -39,7 +39,6 @@ const WarehousePage = () => {
       render: () => (
         <WarehouseGetPackagesByStatus
           status="InTransitToWarehouse"
-          title="Beérkező csomagok"
           onLoaded={loadCounts}
           onChanged={() => setReloadKey((prev) => prev + 1)}
           reloadKey={reloadKey}

@@ -10,6 +10,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   Typography,
 } from "@mui/material";
@@ -24,7 +25,10 @@ const WarehouseAssignToCourierList = ({ type, onLoaded, reloadKey }) => {
   const { setAlert } = useAuth();
   const [packages, setPackages] = useState([]);
   const [editedPackage, setEditedPackage] = useState(null);
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   const isPickup = type === "pickup";
+  const shownPage = Math.min(page, Math.max(0, Math.ceil(packages.length / rowsPerPage) - 1));
 
   const loadPackages = () =>
     (isPickup
@@ -41,10 +45,7 @@ const WarehouseAssignToCourierList = ({ type, onLoaded, reloadKey }) => {
   }, [type, setAlert, reloadKey]);
 
   return (
-    <Paper sx={{ p: 4 }}>
-      <Typography variant="h5" sx={{ mb: 4 }}>
-        {isPickup ? "Felvételre váró csomagok" : "Kiszállításra váró csomagok"}
-      </Typography>
+    <Paper sx={{ p: 2 }}>
       {packages.length === 0 ? (
         <Alert severity="info">
           {isPickup ? "Nincs felvételre váró csomag." : "Nincs kiszállításra váró csomag."}
@@ -63,7 +64,7 @@ const WarehouseAssignToCourierList = ({ type, onLoaded, reloadKey }) => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {packages.map((item) => (
+              {packages.slice(shownPage * rowsPerPage, shownPage * rowsPerPage + rowsPerPage).map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>{item.trackingNumber}</TableCell>
                   <TableCell>{isPickup ? item.senderName : item.recipientName}</TableCell>
@@ -89,6 +90,19 @@ const WarehouseAssignToCourierList = ({ type, onLoaded, reloadKey }) => {
               ))}
             </TableBody>
           </Table>
+          <TablePagination
+            component="div"
+            count={packages.length}
+            page={shownPage}
+            rowsPerPage={rowsPerPage}
+            rowsPerPageOptions={[10, 25, 50]}
+            labelRowsPerPage="Sorok száma:"
+            onPageChange={(e, value) => setPage(value)}
+            onRowsPerPageChange={(e) => {
+              setRowsPerPage(Number(e.target.value));
+              setPage(0);
+            }}
+          />
         </TableContainer>
       )}
       <Dialog open={!!editedPackage} onClose={() => setEditedPackage(null)} maxWidth="sm" fullWidth>

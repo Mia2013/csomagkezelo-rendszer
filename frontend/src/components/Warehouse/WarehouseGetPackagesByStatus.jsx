@@ -9,6 +9,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   Typography,
 } from "@mui/material";
@@ -18,10 +19,13 @@ import { endpoints, getData, putData } from "../../api/apiCalls";
 import { PACKAGE_STATUS_COLORS, PACKAGE_STATUS_LABELS } from "../../constants/constants";
 import { useAuth } from "../../provider/AuthContext";
 
-const WarehouseGetPackagesByStatus = ({ status, title, onLoaded, onChanged, reloadKey }) => {
+const WarehouseGetPackagesByStatus = ({ status,  onLoaded, onChanged, reloadKey }) => {
   const { setAlert } = useAuth();
   const [packages, setPackages] = useState([]);
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   const canReceive = status === "InTransitToWarehouse";
+  const shownPage = Math.min(page, Math.max(0, Math.ceil(packages.length / rowsPerPage) - 1));
 
   const loadPackages = () =>
     getData(endpoints.warehousePackages, { status })
@@ -47,9 +51,6 @@ const WarehouseGetPackagesByStatus = ({ status, title, onLoaded, onChanged, relo
 
   return (
     <Paper sx={{ p: 2 }}>
-      <Typography variant="h5" sx={{ mb: 4 }}>
-        {title}
-      </Typography>
       {packages.length === 0 ? (
         <Alert severity="info">Nincs {PACKAGE_STATUS_LABELS[status].toLowerCase()} csomag.</Alert>
       ) : (
@@ -67,7 +68,7 @@ const WarehouseGetPackagesByStatus = ({ status, title, onLoaded, onChanged, relo
               </TableRow>
             </TableHead>
             <TableBody>
-              {packages.map((item) => (
+              {packages.slice(shownPage * rowsPerPage, shownPage * rowsPerPage + rowsPerPage).map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>
                     <Chip
@@ -99,6 +100,19 @@ const WarehouseGetPackagesByStatus = ({ status, title, onLoaded, onChanged, relo
               ))}
             </TableBody>
           </Table>
+          <TablePagination
+            component="div"
+            count={packages.length}
+            page={shownPage}
+            rowsPerPage={rowsPerPage}
+            rowsPerPageOptions={[10, 25, 50]}
+            labelRowsPerPage="Sorok száma:"
+            onPageChange={(e, value) => setPage(value)}
+            onRowsPerPageChange={(e) => {
+              setRowsPerPage(Number(e.target.value));
+              setPage(0);
+            }}
+          />
         </TableContainer>
       )}
     </Paper>
