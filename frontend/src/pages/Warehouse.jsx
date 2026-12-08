@@ -1,20 +1,29 @@
-import { useState } from "react";
-import { Box } from "@mui/material";
+import { useEffect, useState } from "react";
 import Warehouse from "@mui/icons-material/Warehouse";
 import LocalShipping from "@mui/icons-material/LocalShipping";
 import MoveToInbox from "@mui/icons-material/MoveToInbox";
 import Inventory2 from "@mui/icons-material/Inventory2";
 
+import { endpoints, getData } from "../api/apiCalls";
+import { useAuth } from "../provider/AuthContext";
 import Dashboard from "../components/Dashboard";
 import WarehouseAssignToCourierList from "../components/Warehouse/WarehouseAssignToCourierList";
 import WarehouseGetPackagesByStatus from "../components/Warehouse/WarehouseGetPackagesByStatus";
 
 const WarehousePage = () => {
+  const { setAlert } = useAuth();
   const [selectedId, setSelectedId] = useState("incoming");
   const [counts, setCounts] = useState({});
   const [reloadKey, setReloadKey] = useState(0);
 
-  const setCount = (id) => (count) => setCounts((prev) => ({ ...prev, [id]: count }));
+  const loadCounts = () =>
+    getData(endpoints.warehouseCounts)
+      .then(setCounts)
+      .catch((error) => setAlert({ message: error.message, severity: "error" }));
+
+  useEffect(() => {
+    loadCounts();
+  }, [setAlert]);
 
   const selectCard = (id) => {
     setSelectedId(id);
@@ -30,8 +39,7 @@ const WarehousePage = () => {
       render: () => (
         <WarehouseGetPackagesByStatus
           status="InTransitToWarehouse"
-          title="Beérkező csomagok"
-          onLoaded={setCount("incoming")}
+          onLoaded={loadCounts}
           onChanged={() => setReloadKey((prev) => prev + 1)}
           reloadKey={reloadKey}
         />
@@ -42,14 +50,14 @@ const WarehousePage = () => {
       title: "Felvételre váró csomagok",
       icon: <LocalShipping />,
       count: counts.pickup ?? 0,
-      render: () => <WarehouseAssignToCourierList type="pickup" onLoaded={setCount("pickup")} reloadKey={reloadKey} />,
+      render: () => <WarehouseAssignToCourierList type="pickup" onLoaded={loadCounts} reloadKey={reloadKey} />,
     },
     {
       id: "delivery",
       title: "Kiszállításra váró csomagok",
       icon: <Inventory2 />,
       count: counts.delivery ?? 0,
-      render: () => <WarehouseAssignToCourierList type="delivery" onLoaded={setCount("delivery")} reloadKey={reloadKey} />,
+      render: () => <WarehouseAssignToCourierList type="delivery" onLoaded={loadCounts} reloadKey={reloadKey} />,
     },
   ];
 
@@ -61,11 +69,7 @@ const WarehousePage = () => {
       selectedId={selectedId}
       onSelect={selectCard}
     >
-      {options.map((option) => (
-        <Box key={option.id} sx={{ display: option.id === selectedId ? "block" : "none" }}>
-          {option.render()}
-        </Box>
-      ))}
+      {options.find((option) => option.id === selectedId).render()}
     </Dashboard>
   );
 };

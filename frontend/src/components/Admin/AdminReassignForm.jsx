@@ -38,7 +38,7 @@ const AdminReassignForm = ({ item, onSaved, onCancel }) => {
   return (
     <Box component="form" onSubmit={handleSubmit}>
       <Typography variant="h5" sx={{ mb: 2 }}>
-        <Typography variant="h5" sx={{ fontStyle: "italic", display: "inline" }}>{item.trackingNumber}</Typography> átrendelése másik futárhoz
+        <Box component="span" sx={{ fontStyle: "italic" }}>{item.trackingNumber}</Box> átrendelése másik futárhoz
       </Typography>
       <Stack spacing={2}>
         {couriers.length === 0 ? (

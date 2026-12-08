@@ -20,11 +20,29 @@ namespace Csomagkuldo.Controllers
         {
             _context = context;
         }
+
+        [Authorize(Roles = "WarehouseOperator,Admin")]
+        [HttpGet("counts")]
+        public async Task<ActionResult<WarehouseCountsDTO>> GetCounts()
+        {
+            var counts = new WarehouseCountsDTO
+            {
+                Incoming = await _context.Packages.CountAsync(p => p.CurrentStatus == PackageStatus.InTransitToWarehouse),
+                Pickup = await _context.Packages.CountAsync(p => p.CurrentStatus == PackageStatus.PreBooked && p.CourierId == null),
+                Delivery = await _context.Packages.CountAsync(p => p.CurrentStatus == PackageStatus.AtWarehouse)
+            };
+
+            return Ok(counts);
+        }
         [Authorize(Roles = "WarehouseOperator,Admin")]
         [HttpGet("unassignedPrebooked")]
         public async Task<IActionResult> GetUnassignedPrebookedPackages()
         {
-            var result = await _context.Packages.Where(p => p.CurrentStatus == PackageStatus.PreBooked && p.CourierId == null).ToListAsync();
+            var result = await _context.Packages
+                .Where(p => p.CurrentStatus == PackageStatus.PreBooked && p.CourierId == null)
+                .OrderBy(p => p.PickupDate)
+                .ThenBy(p => p.PickupSlot)
+                .ToListAsync();
             if (result == null)
             {
                 return NotFound("Nincs felvételre váró csomag!");
@@ -45,6 +63,7 @@ namespace Csomagkuldo.Controllers
             var result = await _context.Packages.AsNoTracking()
                 .Where(p => p.CurrentStatus == status)
                 .OrderBy(p => p.PickupDate)
+                .ThenBy(p => p.PickupSlot)
                 .Select(p => new WarehousePackageDTO
                 {
                     Id = p.Id,

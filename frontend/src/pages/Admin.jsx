@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Box } from "@mui/material";
+import { useEffect, useState } from "react";
 import AdminPanelSettings from "@mui/icons-material/AdminPanelSettings";
 import People from "@mui/icons-material/People";
 import Inventory2 from "@mui/icons-material/Inventory2";
@@ -8,6 +7,8 @@ import Payments from "@mui/icons-material/Payments";
 import LocalShipping from "@mui/icons-material/LocalShipping";
 import BarChart from "@mui/icons-material/BarChart";
 
+import { endpoints, getData } from "../api/apiCalls";
+import { useAuth } from "../provider/AuthContext";
 import Dashboard from "../components/Dashboard";
 import AdminUserList from "../components/Admin/AdminUserList";
 import AdminPackageList from "../components/Admin/AdminPackageList";
@@ -17,11 +18,19 @@ import AdminShippingFeeList from "../components/Admin/AdminShippingFeeList";
 import AdminStatistics from "../components/Admin/Statistics/AdminStatistics";
 
 const AdminPage = () => {
+  const { setAlert } = useAuth();
   const [selectedId, setSelectedId] = useState("packages");
   const [counts, setCounts] = useState({});
   const [reloadKey, setReloadKey] = useState(0);
 
-  const setCount = (id) => (count) => setCounts((prev) => ({ ...prev, [id]: count }));
+  const loadCounts = () =>
+    getData(endpoints.adminCounts)
+      .then(setCounts)
+      .catch((error) => setAlert({ message: error.message, severity: "error" }));
+
+  useEffect(() => {
+    loadCounts();
+  }, [setAlert]);
 
   const selectCard = (id) => {
     setSelectedId(id);
@@ -34,42 +43,41 @@ const AdminPage = () => {
       title: "Csomagok",
       icon: <Inventory2 />,
       count: counts.packages ?? 0,
-      render: () => <AdminPackageList onLoaded={setCount("packages")} reloadKey={reloadKey} />,
+      render: () => <AdminPackageList onLoaded={loadCounts} reloadKey={reloadKey} />,
     },
     {
       id: "courierTasks",
       title: "Futárfeladatok",
       icon: <LocalShipping />,
       count: counts.courierTasks ?? 0,
-      render: () => <AdminCourierTaskList onLoaded={setCount("courierTasks")} reloadKey={reloadKey} />,
+      render: () => <AdminCourierTaskList onLoaded={loadCounts} reloadKey={reloadKey} />,
     },
     {
       id: "cars",
       title: "Autók",
       icon: <DirectionsCar />,
       count: counts.cars ?? 0,
-      render: () => <AdminCarList onLoaded={setCount("cars")} reloadKey={reloadKey} />,
+      render: () => <AdminCarList onLoaded={loadCounts} reloadKey={reloadKey} />,
     },
     {
       id: "shippingFees",
       title: "Szállítási díjak",
       icon: <Payments />,
       count: counts.shippingFees ?? 0,
-      render: () => <AdminShippingFeeList onLoaded={setCount("shippingFees")} reloadKey={reloadKey} />,
+      render: () => <AdminShippingFeeList onLoaded={loadCounts} reloadKey={reloadKey} />,
     },
     {
       id: "statistics",
       title: "Statisztikák",
       icon: <BarChart />,
-      count: counts.statistics ?? 0,
-      render: () => <AdminStatistics onLoaded={setCount("statistics")} reloadKey={reloadKey} />,
+      render: () => <AdminStatistics reloadKey={reloadKey} />,
     },
     {
       id: "users",
       title: "Felhasználók",
       icon: <People />,
       count: counts.users ?? 0,
-      render: () => <AdminUserList onLoaded={setCount("users")} reloadKey={reloadKey} />,
+      render: () => <AdminUserList onLoaded={loadCounts} reloadKey={reloadKey} />,
     },
   ];
   
@@ -81,11 +89,7 @@ const AdminPage = () => {
       selectedId={selectedId}
       onSelect={selectCard}
     >
-      {options.map((option) => (
-        <Box key={option.id} sx={{ display: option.id === selectedId ? "block" : "none" }}>
-          {option.render()}
-        </Box>
-      ))}
+      {options.find((option) => option.id === selectedId).render()}
     </Dashboard>
   );
 };

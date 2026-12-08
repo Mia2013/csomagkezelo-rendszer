@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace Csomagkuldo.Controllers
 {
@@ -16,9 +17,29 @@ namespace Csomagkuldo.Controllers
     {
         private readonly AppDbContext _context;
 
+        private static readonly Expression<Func<CourierTask, bool>> IsActiveTask = ct =>
+            ct.Status == CourierTaskStatus.Assigned ||
+            ct.Status == CourierTaskStatus.InProgress ||
+            (ct.Status == CourierTaskStatus.Failed && ct.Package.CurrentStatus == PackageStatus.InTransitToWarehouse);
+
         public AdminController(AppDbContext context)
         {
             _context = context;
+        }
+
+        [HttpGet("counts")]
+        public async Task<ActionResult<AdminCountsDTO>> GetCounts()
+        {
+            var counts = new AdminCountsDTO
+            {
+                Packages = await _context.Packages.CountAsync(),
+                CourierTasks = await _context.CourierTasks.CountAsync(IsActiveTask),
+                Cars = await _context.CourierCars.CountAsync(),
+                ShippingFees = await _context.ShippingFees.CountAsync(),
+                Users = await _context.Users.CountAsync()
+            };
+
+            return Ok(counts);
         }
         //MÁSIK FUTÁRHOZ FUTÁRHOZ RENDELÉS
         
@@ -517,10 +538,7 @@ namespace Csomagkuldo.Controllers
         public async Task<ActionResult<AdminCourierTaskDTO[]>> GetActiveCourierTasks()
         {
             var tasks = await _context.CourierTasks
-                .Where(ct =>
-                    ct.Status == CourierTaskStatus.Assigned ||
-                    ct.Status == CourierTaskStatus.InProgress ||
-                    (ct.Status == CourierTaskStatus.Failed && ct.Package.CurrentStatus == PackageStatus.InTransitToWarehouse))
+                .Where(IsActiveTask)
                 .OrderBy(ct => ct.Package.PickupDate)
                 .ThenBy(ct => ct.Package.PickupSlot)
                 .Select(ct => new AdminCourierTaskDTO

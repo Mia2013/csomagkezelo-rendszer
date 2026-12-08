@@ -11,19 +11,23 @@ import HomeWork from "@mui/icons-material/HomeWork";
 import dayjs from "../utils/dayjs";
 
 const statusSteps = [
-  { status: "PreBooked", name: "Előjegyezve", icon: <EditNote /> },
   {
-    status: "InTransitToWarehouse",
+    statuses: ["PreBooked", "AssignedForPickup"],
+    name: "Előjegyezve",
+    icon: <EditNote />,
+  },
+  {
+    statuses: ["InTransitToWarehouse"],
     name: "Úton a raktárba",
     icon: <LocalShipping />,
   },
-  { status: "AtWarehouse", name: "Raktárban", icon: <Warehouse /> },
+  { statuses: ["AtWarehouse"], name: "Raktárban", icon: <Warehouse /> },
   {
-    status: "AssignedToCourier",
-    name: "Futárhoz rendelve",
+    statuses: ["AssignedForDelivery", "OutForDelivery", "FailedDelivery"],
+    name: "Kiszállítás alatt",
     icon: <DeliveryDining />,
   },
-  { status: "Delivered", name: "Kézbesítve", icon: <HomeWork /> },
+  { statuses: ["Delivered"], name: "Kézbesítve", icon: <HomeWork /> },
 ];
 
 const pop = keyframes`
@@ -41,11 +45,11 @@ const formatDate = (date) =>
   dayjs(date).tz("Europe/Budapest").format("MM. DD. HH:mm");
 
 const StatusTimeline = ({ result }) => {
-  const findEntry = (status) =>
-    result?.history?.findLast((item) => item.status === status);
+  const findEntry = (step) =>
+    result?.history?.findLast((item) => step.statuses.includes(item.status));
 
   const currentIndex = result
-    ? statusSteps.findIndex((step) => step.status === result.status)
+    ? statusSteps.findIndex((step) => step.statuses.includes(result.status))
     : -1;
 
   const isDelivered = currentIndex === statusSteps.length - 1;
@@ -66,11 +70,11 @@ const StatusTimeline = ({ result }) => {
         }}
       >
         {statusSteps.map((step, index) => {
-          const entry = findEntry(step.status);
+          const entry = findEntry(step);
           const isCurrent = index === currentIndex;
           return (
             <Stack
-              key={step.status}
+              key={step.name}
               component="li"
               spacing={1}
               sx={{ alignItems: "center", textAlign: "center" }}

@@ -32,7 +32,7 @@ const AdminPackageForm = ({ item, onSaved, onCancel }) => {
   return (
     <Box component="form" onSubmit={handleSubmit}>
       <Typography variant="h5" sx={{ mb: 2 }}>
-        <Typography variant="h5" sx={{ fontStyle: "italic", display: "inline" }}>{item.trackingNumber}</Typography> csomag módosítása
+        <Box component="span" sx={{ fontStyle: "italic" }}>{item.trackingNumber}</Box> csomag módosítása
       </Typography>
       <Stack spacing={2}>
         <Stack direction="row" spacing={2}>

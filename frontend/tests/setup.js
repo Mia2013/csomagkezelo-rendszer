@@ -8,3 +8,4 @@ afterEach(() => {
 });
 
 window.scrollTo = () => {};
+Element.prototype.scrollIntoView = () => {};
