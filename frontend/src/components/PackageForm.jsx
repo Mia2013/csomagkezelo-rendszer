@@ -288,20 +288,7 @@ const PackageForm = () => {
                 label="Csomag értéke (Ft)"
                 type="number"
                 {...fieldProps("value")}
-                helperText={fieldErrors.value || "Nem kötelező"}
               />
-              <Stack direction="row" spacing={2}>
-                <TextField select label="Méret" {...fieldProps("size")}>
-                  <MenuItem value="S">S</MenuItem>
-                  <MenuItem value="M">M</MenuItem>
-                  <MenuItem value="L">L</MenuItem>
-                </TextField>
-                <TextField
-                  label="Tömeg (gramm)*"
-                  type="number"
-                  {...fieldProps("weight")}
-                />
-              </Stack>
               <Stack direction="row" spacing={2}>
                 <TextField
                   label="Felvétel napja*"
@@ -317,14 +304,22 @@ const PackageForm = () => {
                   <MenuItem value="12:00-16:00">12:00-16:00</MenuItem>
                 </TextField>
               </Stack>
+              <Stack direction="row" spacing={2}>
+                <TextField select label="Méret" {...fieldProps("size")}>
+                  <MenuItem value="S">S</MenuItem>
+                  <MenuItem value="M">M</MenuItem>
+                  <MenuItem value="L">L</MenuItem>
+                </TextField>
+                <TextField
+                  label="Tömeg (gramm)*"
+                  type="number"
+                  {...fieldProps("weight")}
+                />
+              </Stack>
               {fee && (
-                <Alert severity="info" icon={false}>
-                  Szállítási díj: <b>{formatPrice(price)}</b>
-                  <Typography variant="body2" color="text.secondary">
-                    {data.size} méret, max. {fee.maxSize}. Fizetés a futárnál,
-                    felvételkor.
-                  </Typography>
-                </Alert>
+                <Typography variant="body2" color="text.secondary">
+                  Szállítási díj: <b>{formatPrice(price)}</b> 
+                </Typography>
               )}
             </Stack>
           </Box>
