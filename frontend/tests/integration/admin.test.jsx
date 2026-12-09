@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { http, HttpResponse } from "msw";
+import dayjs from "dayjs";
 import { server } from "../server";
 import AuthProvider from "../../src/provider/AuthProvider";
 import Layout from "../../src/pages/Layout";
@@ -236,6 +237,52 @@ describe("Admin: csomagok", () => {
     await reassign(user);
 
     expect(await screen.findByText("A csomag már nem rendelhető át!")).toBeInTheDocument();
+  });
+});
+
+describe("Admin: statisztikák", () => {
+  const yesterday = dayjs().subtract(1, "day").format("YYYY-MM-DD");
+
+  beforeEach(() => {
+    server.use(
+      http.get(`${api}/Admin/avgdeliverytime`, () => HttpResponse.json({ averageHours: 0 })),
+      http.get(`${api}/Admin/courierstats`, () => HttpResponse.json([])),
+      http.get(`${api}/Admin/carsstat`, () => HttpResponse.json({})),
+    );
+  });
+
+  it("a raktár-kihasználtság az előző napra léptet", async () => {
+    server.use(
+      http.get(`${api}/Admin/warehousehourlystat`, ({ request }) => {
+        const from = new URL(request.url).searchParams.get("from");
+        const stats = [{ label: "10:00", packageCount: 50, capacity: 500, percentage: 10 }];
+        return HttpResponse.json(from === yesterday ? stats : []);
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: /Statisztikák/ }));
+    await user.click(await screen.findByRole("tab", { name: "Napi" }));
+    expect(await screen.findByText("Ebben az időszakban nincs raktári adat.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Előző" }));
+
+    expect(await screen.findByRole("cell", { name: "10:00" })).toBeInTheDocument();
+  });
+
+  it("ha a raktári adat nem tölthető be, hibaüzenetet mutat", async () => {
+    server.use(
+      http.get(`${api}/Admin/warehousehourlystat`, () =>
+        HttpResponse.text("A raktári adatok lekérése nem sikerült!", { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: /Statisztikák/ }));
+
+    expect(await screen.findByText("A raktári adatok lekérése nem sikerült!")).toBeInTheDocument();
   });
 });
 

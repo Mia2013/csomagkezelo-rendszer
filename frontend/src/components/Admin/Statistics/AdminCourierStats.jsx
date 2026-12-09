@@ -15,22 +15,20 @@ import { BarChart, rainbowSurgePaletteLight as chartColors } from "@mui/x-charts
 
 import { endpoints, getData } from "../../../api/apiCalls";
 import { useAuth } from "../../../provider/AuthContext";
+import { getPeriodQuery } from "../../../utils/period";
 
-const AdminCourierStats = ({ period, onLoaded, reloadKey }) => {
+const AdminCourierStats = ({ period, start, reloadKey }) => {
   const { setAlert } = useAuth();
   const [courierStats, setCourierStats] = useState([]);
 
   const loadCourierStats = () =>
-    getData(endpoints.adminCourierStats, { intervall: period })
-      .then((data) => {
-        setCourierStats(data);
-        onLoaded?.(data.length);
-      })
+    getData(endpoints.adminCourierStats, getPeriodQuery(start, period))
+      .then((data) => setCourierStats(data))
       .catch((error) => setAlert({ message: error.message, severity: "error" }));
 
   useEffect(() => {
     loadCourierStats();
-  }, [setAlert, reloadKey, period]);
+  }, [setAlert, reloadKey, period, start]);
 
   return (
     <>

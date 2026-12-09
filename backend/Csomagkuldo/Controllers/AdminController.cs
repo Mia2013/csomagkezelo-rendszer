@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using System.Linq.Expressions;
 
 namespace Csomagkuldo.Controllers
@@ -565,24 +566,46 @@ namespace Csomagkuldo.Controllers
         }
         //RAKTÁR STATISZTIKA
         [HttpGet("warehousehourlystat")]
-        public async Task<ActionResult> WareHouseHourlyStat([FromQuery] DateTime? date)
+        public async Task<ActionResult> WareHouseHourlyStat([FromQuery] DateTime from, [FromQuery] DateTime to)
         {
-            var targetDate = (date ?? DateTime.Today).Date;
+            var logs = await _context.WarehouseLogs
+                .Where(w => w.Date >= from && w.Date < to)
+                .OrderBy(w => w.Date)
+                .ToListAsync();
 
-            var logs = await _context.WarehouseLogs.Where(w => w.Date.Date == targetDate).OrderBy(w => w.Date).ToListAsync();
+            var days = (to - from).TotalDays;
+            var hungarian = new CultureInfo("hu-HU");
 
-            var hourlyStats = logs.GroupBy(w => w.Date.Hour).Select(g => new
+            Func<WarehouseLog, string> getLabel;
+            if (days <= 1)
+            {
+                getLabel = w => w.Date.ToString("HH:00");
+            }
+            else if (days <= 31)
+            {
+                getLabel = w => w.Date.ToString("MM. dd.");
+            }
+            else
+            {
+                getLabel = w => w.Date.ToString("MMMM", hungarian);
+            }
+
+            var stats = logs.GroupBy(getLabel).Select(g =>
                 {
-                    Hour = $"{g.Key:D2}:00", 
-                    PackageCount = g.Last().PackageCount,
-                    Capacity = g.Last().Capacity,
-                    Percentage = g.Last().Capacity > 0
-                        ? Math.Round((double)g.Last().PackageCount / g.Last().Capacity * 100, 1)
-                        : 0
+                    var peak = g.MaxBy(w => w.PackageCount)!;
+                    return new
+                    {
+                        Label = g.Key,
+                        PackageCount = peak.PackageCount,
+                        Capacity = peak.Capacity,
+                        Percentage = peak.Capacity > 0
+                            ? Math.Round((double)peak.PackageCount / peak.Capacity * 100, 1)
+                            : 0
+                    };
                 })
                 .ToList();
 
-            return Ok(hourlyStats);
+            return Ok(stats);
         }
         //FLOTTA STATISZTIKA
         [HttpGet("carsstat")]
@@ -608,18 +631,9 @@ namespace Csomagkuldo.Controllers
         }
         //FUTÁR STATISZTIKÁK
         [HttpGet("courierstats")]
-        public async Task<IActionResult> GetCouriersStatistics([FromQuery] string intervall)
+        public async Task<IActionResult> GetCouriersStatistics([FromQuery] DateTime from, [FromQuery] DateTime to)
         {
-            DateTime now = DateTime.UtcNow;
-            DateTime startDate = intervall?.ToLower() switch
-            {
-                "daily" => now.Date,
-                "weekly" => now.Date.AddDays(-7),
-                "monthly" => now.Date.AddMonths(-1),
-                _ => DateTime.MinValue
-            };
-
-            var stats = await _context.CourierTasks.Where(ct => ct.AssignmentTime >= startDate).GroupBy(ct => new { ct.CourierId, CourierName = ct.Courier.LastName + " " + ct.Courier.FirstName })
+            var stats = await _context.CourierTasks.Where(ct => ct.AssignmentTime >= from && ct.AssignmentTime < to).GroupBy(ct => new { ct.CourierId, CourierName = ct.Courier.LastName + " " + ct.Courier.FirstName })
                 .Select(g => new
                 {
                     CourierId = g.Key.CourierId,
@@ -636,18 +650,9 @@ namespace Csomagkuldo.Controllers
 
         //ÁTLAG KISZÁLLÍTÁSI IDŐ
         [HttpGet("avgdeliverytime")]
-        public async Task<IActionResult> GetAverageDeliveryTime([FromQuery] string intervall)
+        public async Task<IActionResult> GetAverageDeliveryTime([FromQuery] DateTime from, [FromQuery] DateTime to)
         {
-            DateTime startDate = intervall?.ToLower() switch
-            {
-                "daily" => DateTime.UtcNow.Date,
-                "weekly" => DateTime.UtcNow.Date.AddDays(-7),
-                "monthly" => DateTime.UtcNow.Date.AddMonths(-1),
-                _ => DateTime.MinValue
-            };
-
-            
-            var deliverytimes = await _context.PackageStatuses.GroupBy(ps => ps.PackageId).Where(g => g.Any(ps => ps.Status == PackageStatus.Delivered && ps.ChangedAt >= startDate))
+            var deliverytimes = await _context.PackageStatuses.GroupBy(ps => ps.PackageId).Where(g => g.Any(ps => ps.Status == PackageStatus.Delivered && ps.ChangedAt >= from && ps.ChangedAt < to))
                 .Select(g => new
                 {
                     Start = g.Min(ps => ps.ChangedAt),
