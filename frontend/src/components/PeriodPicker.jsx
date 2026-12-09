@@ -35,13 +35,15 @@ const PeriodPicker = ({ period, start, onChange }) => {
         >
           <ChevronRight />
         </IconButton>
-        <TextField
-          type="date"
-          size="small"
-          value={start.format("YYYY-MM-DD")}
-          onChange={(e) => e.target.value && onChange(period, getPeriodStart(e.target.value, period))}
-          slotProps={{ htmlInput: { max: dayjs().format("YYYY-MM-DD") } }}
-        />
+        {period === "daily" && (
+          <TextField
+            type="date"
+            size="small"
+            value={start.format("YYYY-MM-DD")}
+            onChange={(e) => e.target.value && onChange(period, getPeriodStart(e.target.value, period))}
+            slotProps={{ htmlInput: { max: dayjs().format("YYYY-MM-DD") } }}
+          />
+        )}
       </Box>
     </Box>
   );
