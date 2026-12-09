@@ -21,7 +21,7 @@ const Navigation = () => {
   const location = useLocation();
   const { user, isAuthenticated } = useAuth();
   const homePage = allPages.filter((q) => q.path === "/")[0];
-  const canOpenProfile = user?.role === ROLES.CUSTOMER;
+  const canOpenProfile = isAuthenticated;
 
   const navPages = useMemo(() => {
     const currentRole = user?.role || ROLES.GUEST;

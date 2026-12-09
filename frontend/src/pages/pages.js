@@ -73,6 +73,6 @@ export const allPages = [
     path: "/profil",
     component: Profile,
     showInNavbar: false,
-    roles: [ROLES.CUSTOMER],
+    roles: [ROLES.CUSTOMER, ROLES.COURIER, ROLES.WAREHOUSE_OPERATOR, ROLES.ADMIN],
   },
 ];
