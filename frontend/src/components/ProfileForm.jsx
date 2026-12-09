@@ -25,6 +25,7 @@ import Home from "@mui/icons-material/Home";
 
 import { deleteData, endpoints, getData } from "../api/apiCalls";
 import { useAuth } from "../provider/AuthContext";
+import { ROLES } from "../constants/constants";
 
 const InfoItem = ({ icon, label, value }) => (
   <Stack direction="row" spacing={2} sx={{ alignItems: "center", flex: 1 }}>
@@ -106,14 +107,16 @@ const ProfileForm = () => {
                 <Typography color="text.secondary">{profile.email}</Typography>
               </Box>
             </Stack>
-            <Button
-              size="small"
-              startIcon={<Delete />}
-              onClick={() => setConfirmDelete(true)}
-              sx={{ color: "text.secondary" }}
-            >
-              Fiók törlése
-            </Button>
+            {user.role === ROLES.CUSTOMER && (
+              <Button
+                size="small"
+                startIcon={<Delete />}
+                onClick={() => setConfirmDelete(true)}
+                sx={{ color: "text.secondary" }}
+              >
+                Fiók törlése
+              </Button>
+            )}
           </Stack>
 
           <Divider sx={{ my: 3 }} />
