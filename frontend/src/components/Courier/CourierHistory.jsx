@@ -3,9 +3,7 @@ import {
   Alert,
   Box,
   Chip,
-  IconButton,
   Paper,
-  Tab,
   Table,
   TableBody,
   TableCell,
@@ -13,47 +11,15 @@ import {
   TableHead,
   TablePagination,
   TableRow,
-  Tabs,
-  Typography,
 } from "@mui/material";
-import ChevronLeft from "@mui/icons-material/ChevronLeft";
-import ChevronRight from "@mui/icons-material/ChevronRight";
 
 import { endpoints, getData } from "../../api/apiCalls";
 import { useAuth } from "../../provider/AuthContext";
-import { MONTHS, TASK_RESULTS, WEEKDAYS } from "../../constants/constants";
+import { TASK_RESULTS } from "../../constants/constants";
 import TaskTypeLabel from "../TaskTypeLabel";
+import PeriodPicker from "../PeriodPicker";
 import dayjs from "../../utils/dayjs";
-
-const getPeriodStart = (date, period) => {
-  if (period === "daily") {
-    return dayjs(date).startOf("day");
-  }
-  if (period === "weekly") {
-    return dayjs(date).subtract((dayjs(date).day() + 6) % 7, "day").startOf("day");
-  }
-  return dayjs(date).startOf("month");
-};
-
-const getNextPeriodStart = (start, period, step) => {
-  if (period === "daily") {
-    return start.add(step, "day");
-  }
-  if (period === "weekly") {
-    return start.add(7 * step, "day");
-  }
-  return start.add(step, "month");
-};
-
-const getPeriodLabel = (start, period) => {
-  if (period === "daily") {
-    return `${start.format("YYYY. MM. DD.")} ${WEEKDAYS[start.day()]}`;
-  }
-  if (period === "weekly") {
-    return `${start.format("YYYY. MM. DD.")} – ${start.add(6, "day").format("MM. DD.")}`;
-  }
-  return `${start.year()}. ${MONTHS[start.month()]}`;
-};
+import { getNextPeriodStart, getPeriodStart } from "../../utils/period";
 
 const CourierHistory = ({ onLoaded, reloadKey }) => {
   const { user, setAlert } = useAuth();
@@ -78,19 +44,13 @@ const CourierHistory = ({ onLoaded, reloadKey }) => {
     loadHistory();
   }, [setAlert, reloadKey]);
 
-  const changePeriod = (value) => {
-    setPeriod(value);
-    setPeriodStart(getPeriodStart(dayjs(), value));
-    setPage(0);
-  };
-
-  const changePeriodStart = (value) => {
-    setPeriodStart(value);
+  const changePeriod = (newPeriod, newStart) => {
+    setPeriod(newPeriod);
+    setPeriodStart(newStart);
     setPage(0);
   };
 
   const nextPeriodStart = getNextPeriodStart(periodStart, period, 1);
-  const isCurrentPeriod = !periodStart.isBefore(getPeriodStart(dayjs(), period));
 
   const periodTasks = tasks.filter((task) => {
     const time = dayjs(task.assignmentTime);
@@ -104,26 +64,7 @@ const CourierHistory = ({ onLoaded, reloadKey }) => {
 
   return (
     <Paper sx={{ p: 4 }}>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 3 }}>
-        <Tabs value={period} onChange={(e, value) => changePeriod(value)}>
-          <Tab label="Napi" value="daily" />
-          <Tab label="Heti" value="weekly" />
-          <Tab label="Havi" value="monthly" />
-        </Tabs>
-
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <IconButton
-            onClick={() => changePeriodStart(getNextPeriodStart(periodStart, period, -1))}
-            aria-label="Előző"
-          >
-            <ChevronLeft />
-          </IconButton>
-          <Typography variant="h6">{getPeriodLabel(periodStart, period)}</Typography>
-          <IconButton disabled={isCurrentPeriod} onClick={() => changePeriodStart(nextPeriodStart)} aria-label="Következő">
-            <ChevronRight />
-          </IconButton>
-        </Box>
-      </Box>
+      <PeriodPicker period={period} start={periodStart} onChange={changePeriod} />
 
       <Box sx={{ display: "flex", gap: 1, mb: 3 }}>
         <Chip label={`Lezárt feladat: ${periodTasks.length}`} color="primary" />

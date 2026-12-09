@@ -3,19 +3,20 @@ import { Divider, Typography } from "@mui/material";
 
 import { endpoints, getData } from "../../../api/apiCalls";
 import { useAuth } from "../../../provider/AuthContext";
+import { getPeriodQuery } from "../../../utils/period";
 
-const AdminDeliveryTime = ({ period, reloadKey }) => {
+const AdminDeliveryTime = ({ period, start, reloadKey }) => {
   const { setAlert } = useAuth();
   const [averageHours, setAverageHours] = useState(0);
 
   const loadDeliveryTime = () =>
-    getData(endpoints.adminAvgDeliveryTime, { intervall: period })
+    getData(endpoints.adminAvgDeliveryTime, getPeriodQuery(start, period))
       .then((data) => setAverageHours(data.averageHours))
       .catch((error) => setAlert({ message: error.message, severity: "error" }));
 
   useEffect(() => {
     loadDeliveryTime();
-  }, [setAlert, reloadKey, period]);
+  }, [setAlert, reloadKey, period, start]);
 
   return (
     <>

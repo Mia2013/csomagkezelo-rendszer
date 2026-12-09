@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   Alert,
-  Box,
   Grid,
   Table,
   TableBody,
@@ -9,40 +8,37 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography,
 } from "@mui/material";
 import { LineChart } from "@mui/x-charts";
 
 import { endpoints, getData } from "../../../api/apiCalls";
 import { useAuth } from "../../../provider/AuthContext";
-import dayjs from "../../../utils/dayjs";
+import { getPeriodQuery } from "../../../utils/period";
 
-const AdminWarehouseStats = ({ reloadKey }) => {
+const TIME_COLUMN = { daily: "Óra", weekly: "Nap", monthly: "Nap", yearly: "Hónap" };
+
+const AdminWarehouseStats = ({ period, start, reloadKey }) => {
   const { setAlert } = useAuth();
-  const [date, setDate] = useState(dayjs().format("YYYY-MM-DD"));
   const [warehouseStats, setWarehouseStats] = useState([]);
 
   const loadWarehouseStats = () =>
-    getData(endpoints.adminWarehouseStat, { date })
+    getData(endpoints.adminWarehouseStat, { ...getPeriodQuery(start, period), period })
       .then((data) => setWarehouseStats(data))
       .catch((error) => setAlert({ message: error.message, severity: "error" }));
 
   useEffect(() => {
     loadWarehouseStats();
-  }, [setAlert, reloadKey, date]);
+  }, [setAlert, reloadKey, period, start]);
 
   return (
     <>
-      <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-        <Typography variant="h6" sx={{ flexGrow: 1 }}>
-          Raktár kihasználtsága
-        </Typography>
-        <TextField type="date" size="small" value={date} onChange={(e) => setDate(e.target.value)} />
-      </Box>
+      <Typography variant="h6" sx={{ mb: 2 }}>
+        Raktár kihasználtsága
+      </Typography>
       {warehouseStats.length === 0 ? (
         <Alert severity="info" sx={{ mb: 4 }}>
-          Erre a napra nincs raktári adat.
+          Ebben az időszakban nincs raktári adat.
         </Alert>
       ) : (
         <Grid container spacing={2} sx={{ mb: 4 }}>
@@ -51,7 +47,7 @@ const AdminWarehouseStats = ({ reloadKey }) => {
               <Table size="small">
                 <TableHead>
                   <TableRow sx={{ bgcolor: "#e3f2fd" }}>
-                    <TableCell>Óra</TableCell>
+                    <TableCell>{TIME_COLUMN[period]}</TableCell>
                     <TableCell>Csomagszám</TableCell>
                     <TableCell>Kapacitás</TableCell>
                     <TableCell>Kihasználtság</TableCell>
@@ -75,7 +71,7 @@ const AdminWarehouseStats = ({ reloadKey }) => {
               height={300}
               xAxis={[{ scaleType: "point", data: warehouseStats.map((item) => item.hour) }]}
               yAxis={[{ min: 0, max: 100 }]}
-              series={[{ data: warehouseStats.map((item) => item.percentage), label: "Kihasználtság (%)" }]}
+              series={[{ data: warehouseStats.map((item) => item.percentage), label: "Kihasználtság (%)", showMark: true }]}
             />
           </Grid>
         </Grid>
