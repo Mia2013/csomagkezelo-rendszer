@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Globalization;
 using System.Linq.Expressions;
 
 namespace Csomagkuldo.Controllers
@@ -568,34 +567,27 @@ namespace Csomagkuldo.Controllers
         [HttpGet("warehousehourlystat")]
         public async Task<ActionResult> WareHouseHourlyStat([FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] string period)
         {
-            var logs = await _context.WarehouseLogs
-                .Where(w => w.Date >= from && w.Date < to)
-                .OrderBy(w => w.Date)
-                .ToListAsync();
-
             string format = period switch
             {
                 "daily" => "HH:00",
-                "yearly" => "MMMM",
+                "yearly" => "yyyy. MM.",
                 _ => "MM. dd."
             };
 
-            var stats = logs.GroupBy(w => w.Date.ToString(format, new CultureInfo("hu-HU"))).Select(g =>
+            var logs = await _context.WarehouseLogs.Where(w => w.Date >= from && w.Date < to).OrderBy(w => w.Date).ToListAsync();
+
+            var hourlyStats = logs.GroupBy(w => w.Date.ToString(format)).Select(g => new
                 {
-                    var peak = g.MaxBy(w => w.PackageCount)!;
-                    return new
-                    {
-                        Label = g.Key,
-                        PackageCount = peak.PackageCount,
-                        Capacity = peak.Capacity,
-                        Percentage = peak.Capacity > 0
-                            ? Math.Round((double)peak.PackageCount / peak.Capacity * 100, 1)
-                            : 0
-                    };
+                    Hour = g.Key,
+                    PackageCount = g.Last().PackageCount,
+                    Capacity = g.Last().Capacity,
+                    Percentage = g.Last().Capacity > 0
+                        ? Math.Round((double)g.Last().PackageCount / g.Last().Capacity * 100, 1)
+                        : 0
                 })
                 .ToList();
 
-            return Ok(stats);
+            return Ok(hourlyStats);
         }
         //FLOTTA STATISZTIKA
         [HttpGet("carsstat")]

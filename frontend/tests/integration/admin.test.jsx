@@ -255,7 +255,7 @@ describe("Admin: statisztikák", () => {
     server.use(
       http.get(`${api}/Admin/warehousehourlystat`, ({ request }) => {
         const from = new URL(request.url).searchParams.get("from");
-        const stats = [{ label: "10:00", packageCount: 50, capacity: 500, percentage: 10 }];
+        const stats = [{ hour: "10:00", packageCount: 50, capacity: 500, percentage: 10 }];
         return HttpResponse.json(from === yesterday ? stats : []);
       }),
     );

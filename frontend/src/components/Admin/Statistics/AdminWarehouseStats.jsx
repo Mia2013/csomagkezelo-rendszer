@@ -48,15 +48,15 @@ const AdminWarehouseStats = ({ period, start, reloadKey }) => {
                 <TableHead>
                   <TableRow sx={{ bgcolor: "#e3f2fd" }}>
                     <TableCell>{TIME_COLUMN[period]}</TableCell>
-                    <TableCell>Legtöbb csomag</TableCell>
+                    <TableCell>Csomagszám</TableCell>
                     <TableCell>Kapacitás</TableCell>
                     <TableCell>Kihasználtság</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {warehouseStats.map((item) => (
-                    <TableRow key={item.label}>
-                      <TableCell>{item.label}</TableCell>
+                    <TableRow key={item.hour}>
+                      <TableCell>{item.hour}</TableCell>
                       <TableCell>{item.packageCount}</TableCell>
                       <TableCell>{item.capacity}</TableCell>
                       <TableCell>{item.percentage}%</TableCell>
@@ -69,7 +69,7 @@ const AdminWarehouseStats = ({ period, start, reloadKey }) => {
           <Grid size={{ xs: 12, md: 6 }}>
             <LineChart
               height={300}
-              xAxis={[{ scaleType: "point", data: warehouseStats.map((item) => item.label) }]}
+              xAxis={[{ scaleType: "point", data: warehouseStats.map((item) => item.hour) }]}
               yAxis={[{ min: 0, max: 100 }]}
               series={[{ data: warehouseStats.map((item) => item.percentage), label: "Kihasználtság (%)", showMark: true }]}
             />
