@@ -566,31 +566,21 @@ namespace Csomagkuldo.Controllers
         }
         //RAKTÁR STATISZTIKA
         [HttpGet("warehousehourlystat")]
-        public async Task<ActionResult> WareHouseHourlyStat([FromQuery] DateTime from, [FromQuery] DateTime to)
+        public async Task<ActionResult> WareHouseHourlyStat([FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] string period)
         {
             var logs = await _context.WarehouseLogs
                 .Where(w => w.Date >= from && w.Date < to)
                 .OrderBy(w => w.Date)
                 .ToListAsync();
 
-            var days = (to - from).TotalDays;
-            var hungarian = new CultureInfo("hu-HU");
+            string format = period switch
+            {
+                "daily" => "HH:00",
+                "yearly" => "MMMM",
+                _ => "MM. dd."
+            };
 
-            Func<WarehouseLog, string> getLabel;
-            if (days <= 1)
-            {
-                getLabel = w => w.Date.ToString("HH:00");
-            }
-            else if (days <= 31)
-            {
-                getLabel = w => w.Date.ToString("MM. dd.");
-            }
-            else
-            {
-                getLabel = w => w.Date.ToString("MMMM", hungarian);
-            }
-
-            var stats = logs.GroupBy(getLabel).Select(g =>
+            var stats = logs.GroupBy(w => w.Date.ToString(format, new CultureInfo("hu-HU"))).Select(g =>
                 {
                     var peak = g.MaxBy(w => w.PackageCount)!;
                     return new

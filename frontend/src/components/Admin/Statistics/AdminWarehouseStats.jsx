@@ -23,7 +23,7 @@ const AdminWarehouseStats = ({ period, start, reloadKey }) => {
   const [warehouseStats, setWarehouseStats] = useState([]);
 
   const loadWarehouseStats = () =>
-    getData(endpoints.adminWarehouseStat, getPeriodQuery(start, period))
+    getData(endpoints.adminWarehouseStat, { ...getPeriodQuery(start, period), period })
       .then((data) => setWarehouseStats(data))
       .catch((error) => setAlert({ message: error.message, severity: "error" }));
 
