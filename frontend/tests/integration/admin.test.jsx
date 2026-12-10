@@ -128,7 +128,12 @@ describe("Admin: csomagok", () => {
   beforeEach(() => {
     server.use(
       http.get(`${api}/Admin/packages`, () => HttpResponse.json([pkg])),
-      http.get(`${api}/WareHouse/couriers`, () => HttpResponse.json([{ id: 8, fullName: "Futár Pál" }])),
+      http.get(`${api}/WareHouse/couriers`, () =>
+        HttpResponse.json([
+          { id: 8, fullName: "Futár Pál" },
+          { id: 9, fullName: "Futár Péter" },
+        ]),
+      ),
     );
   });
   afterEach(() => vi.restoreAllMocks());
@@ -225,6 +230,17 @@ describe("Admin: csomagok", () => {
     expect(sent).toEqual({ courierId: 8 });
   });
 
+  it("átrendelésnél a jelenlegi futár nem választható", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Csomag átrendelése" }));
+    await user.click(await screen.findByRole("combobox", { name: /Új futár/ }));
+
+    expect(screen.getByRole("option", { name: "Futár Péter" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("option", { name: "Futár Pál" })).not.toHaveAttribute("aria-disabled");
+  });
+
   it("átrendelésnél szerverhibát mutat", async () => {
     server.use(
       http.put(`${api}/Admin/packages/reassign/7`, () =>
@@ -237,6 +253,45 @@ describe("Admin: csomagok", () => {
     await reassign(user);
 
     expect(await screen.findByText("A csomag már nem rendelhető át!")).toBeInTheDocument();
+  });
+
+  async function assignPickup(user) {
+    server.use(http.get(`${api}/Admin/packages`, () => HttpResponse.json([{ ...pkg, currentStatus: "PreBooked", courierName: null }])));
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Felvétel kiosztása" }));
+    await user.click(await screen.findByRole("combobox", { name: /Futár kiválasztása/ }));
+    await user.click(screen.getByRole("option", { name: "Futár Pál" }));
+    await user.click(screen.getByRole("button", { name: "Mentés" }));
+  }
+
+  it("előjegyzett csomagnál kiosztás van átrendelés helyett", async () => {
+    let sent;
+    server.use(
+      http.put(`${api}/WareHouse/assignforpickup/7`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+
+    await assignPickup(user);
+
+    expect(await screen.findByText("A futár hozzá lett rendelve a csomaghoz.")).toBeInTheDocument();
+    expect(sent.courierId).toBe(8);
+    expect(screen.queryByRole("button", { name: "Csomag átrendelése" })).not.toBeInTheDocument();
+  });
+
+  it("kiosztásnál szerverhibát mutat", async () => {
+    server.use(
+      http.put(`${api}/WareHouse/assignforpickup/7`, () =>
+        HttpResponse.text("Az autó elérte maximum kapacitását!", { status: 400 }),
+      ),
+    );
+    const user = userEvent.setup();
+
+    await assignPickup(user);
+
+    expect(await screen.findByText("Az autó elérte maximum kapacitását!")).toBeInTheDocument();
   });
 });
 

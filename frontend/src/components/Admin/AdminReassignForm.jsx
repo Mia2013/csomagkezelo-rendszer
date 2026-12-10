@@ -46,7 +46,7 @@ const AdminReassignForm = ({ item, onSaved, onCancel }) => {
         ) : (
           <TextField select label="Új futár*" name="courierId" defaultValue="" required fullWidth>
             {couriers.map((courier) => (
-              <MenuItem key={courier.id} value={courier.id}>
+              <MenuItem key={courier.id} value={courier.id} disabled={courier.fullName === item.courierName}>
                 {courier.fullName}
               </MenuItem>
             ))}

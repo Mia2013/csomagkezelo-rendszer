@@ -31,11 +31,16 @@ import { PACKAGE_STATUS_COLORS, PACKAGE_STATUS_LABELS, formatPrice } from "../..
 import { useAuth } from "../../provider/AuthContext";
 import AdminPackageForm from "./AdminPackageForm";
 import AdminReassignForm from "./AdminReassignForm";
+import AssignCourierForm from "../Warehouse/AssignCourierForm";
+
+const ASSIGN_TYPES = { PreBooked: "pickup", AtWarehouse: "delivery" };
+const REASSIGNABLE_STATUSES = ["AssignedForPickup", "InTransitToWarehouse", "AssignedForDelivery", "OutForDelivery"];
+
 const AdminPackageList = ({ onLoaded, reloadKey }) => {
   const { setAlert } = useAuth();
   const [packages, setPackages] = useState([]);
   const [editedPackage, setEditedPackage] = useState(null);
-  const [reassignedPackage, setReassignedPackage] = useState(null);
+  const [courierPackage, setCourierPackage] = useState(null);
   const [tab, setTab] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -171,11 +176,21 @@ const AdminPackageList = ({ onLoaded, reloadKey }) => {
                             <Edit color="info" />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Átrendelés másik futárhoz">
-                          <IconButton onClick={() => setReassignedPackage(item)} aria-label="Csomag átrendelése">
-                            <LocalShipping color="secondary" />
-                          </IconButton>
-                        </Tooltip>
+                        {ASSIGN_TYPES[item.currentStatus] ? (
+                          <Tooltip title={ASSIGN_TYPES[item.currentStatus] === "pickup" ? "Felvétel kiosztása" : "Kiszállítás kiosztása"}>
+                            <IconButton onClick={() => setCourierPackage(item)}>
+                              <LocalShipping color="secondary" />
+                            </IconButton>
+                          </Tooltip>
+                        ) : (
+                          REASSIGNABLE_STATUSES.includes(item.currentStatus) && (
+                            <Tooltip title="Átrendelés másik futárhoz">
+                              <IconButton onClick={() => setCourierPackage(item)} aria-label="Csomag átrendelése">
+                                <LocalShipping color="secondary" />
+                              </IconButton>
+                            </Tooltip>
+                          )
+                        )}
                         <Tooltip title="Törlés">
                           <IconButton onClick={() => deletePackage(item)} aria-label="Csomag törlése">
                             <Delete color="error" />
@@ -217,18 +232,29 @@ const AdminPackageList = ({ onLoaded, reloadKey }) => {
           )}
         </DialogContent>
       </Dialog>
-      <Dialog open={!!reassignedPackage} onClose={() => setReassignedPackage(null)} maxWidth="sm" fullWidth>
+      <Dialog open={!!courierPackage} onClose={() => setCourierPackage(null)} maxWidth="sm" fullWidth>
         <DialogContent>
-          {reassignedPackage && (
-            <AdminReassignForm
-              item={reassignedPackage}
-              onSaved={() => {
-                setReassignedPackage(null);
-                loadPackages();
-              }}
-              onCancel={() => setReassignedPackage(null)}
-            />
-          )}
+          {courierPackage &&
+            (ASSIGN_TYPES[courierPackage.currentStatus] ? (
+              <AssignCourierForm
+                item={courierPackage}
+                type={ASSIGN_TYPES[courierPackage.currentStatus]}
+                onSaved={() => {
+                  setCourierPackage(null);
+                  loadPackages();
+                }}
+                onCancel={() => setCourierPackage(null)}
+              />
+            ) : (
+              <AdminReassignForm
+                item={courierPackage}
+                onSaved={() => {
+                  setCourierPackage(null);
+                  loadPackages();
+                }}
+                onCancel={() => setCourierPackage(null)}
+              />
+            ))}
         </DialogContent>
       </Dialog>
     </Paper>

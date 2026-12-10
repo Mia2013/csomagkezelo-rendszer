@@ -59,7 +59,8 @@ namespace Csomagkuldo.Controllers
             }
 
             var currentTask = await _context.CourierTasks
-                .FirstOrDefaultAsync(ct => ct.PackageId == packageid && ct.Status !=Enums.CourierTaskStatus.Completed && ct.Status != Enums.CourierTaskStatus.Failed);
+                .Where(ct => ct.PackageId == packageid)
+                .FirstOrDefaultAsync(IsActiveTask);
 
             if (currentTask == null)
             {
@@ -329,7 +330,7 @@ namespace Csomagkuldo.Controllers
                     SenderId = p.SenderId,
                     CourierId = p.CourierId,
                     CourierName = p.CourierTasks
-                        .Where(ct => ct.Status == CourierTaskStatus.Assigned || ct.Status == CourierTaskStatus.InProgress)
+                        .Where(ct => ct.Status == CourierTaskStatus.Assigned || ct.Status == CourierTaskStatus.InProgress || (ct.Status == CourierTaskStatus.Failed && p.CurrentStatus == PackageStatus.InTransitToWarehouse))
                         .OrderByDescending(ct => ct.AssignmentTime)
                         .Select(ct => ct.Courier.LastName + " " + ct.Courier.FirstName)
                         .FirstOrDefault()
